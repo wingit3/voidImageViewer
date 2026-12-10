@@ -8631,6 +8631,18 @@ static INT_PTR CALLBACK _viv_options_view_proc(HWND hwnd,UINT msg,WPARAM wParam,
 
 			os_SetDlgItemText_localization_id(hwnd,IDC_ROTATE_IMAGE_WITHOUT_MODIFYING_FILE,LOCALIZATION_ID_ROTATE_IMAGE_WITHOUT_MODIFYING_FILE_STATIC);
 			CheckDlgButton(hwnd,IDC_ROTATE_IMAGE_WITHOUT_MODIFYING_FILE,config_rotate_in_memory_only ? BST_CHECKED : BST_UNCHECKED);
+
+			os_SetDlgItemText_localization_id(hwnd,IDC_TOOLBAR_LARGE,LOCALIZATION_ID_TOOLBAR_LARGE_STATIC);
+			CheckDlgButton(hwnd,IDC_TOOLBAR_LARGE,config_toolbar_large ? BST_CHECKED : BST_UNCHECKED);
+
+			os_SetDlgItemText_localization_id(hwnd,IDC_TOOLBAR_SHOW_DELETE,LOCALIZATION_ID_TOOLBAR_SHOW_DELETE_STATIC);
+			CheckDlgButton(hwnd,IDC_TOOLBAR_SHOW_DELETE,config_toolbar_show_delete ? BST_CHECKED : BST_UNCHECKED);
+
+			os_SetDlgItemText_localization_id(hwnd,IDC_TOOLBAR_SHOW_ZOOM,LOCALIZATION_ID_TOOLBAR_SHOW_ZOOM_STATIC);
+			CheckDlgButton(hwnd,IDC_TOOLBAR_SHOW_ZOOM,config_toolbar_show_zoom ? BST_CHECKED : BST_UNCHECKED);
+
+			os_SetDlgItemText_localization_id(hwnd,IDC_TOOLBAR_SHOW_ROTATE,LOCALIZATION_ID_TOOLBAR_SHOW_ROTATE_STATIC);
+			CheckDlgButton(hwnd,IDC_TOOLBAR_SHOW_ROTATE,config_toolbar_show_rotate ? BST_CHECKED : BST_UNCHECKED);
 			
 			{
 				int static_wide;
@@ -9008,12 +9020,38 @@ static INT_PTR CALLBACK _viv_options_proc(HWND hwnd,UINT msg,WPARAM wParam,LPARA
 					config_title_bar_format = ComboBox_GetCurSel(GetDlgItem(view_page,IDC_TITLE_BAR_FORMAT_COMBOBOX));
 					_viv_update_title();
 
-					config_auto_zoom = IsDlgButtonChecked(view_page,IDC_AUTO_ZOOM) == BST_CHECKED ? 1 : 0;
-					config_auto_zoom_type = ComboBox_GetCurSel(GetDlgItem(view_page,IDC_AUTO_SIZE_WINDOW_COMBOBOX));
-					config_loop_animations_once = IsDlgButtonChecked(view_page,IDC_LOOP_ANIMATIONS_ONCE_STATIC) == BST_CHECKED ? 1 : 0;
-					config_preload_next = IsDlgButtonChecked(view_page,IDC_PRELOAD_NEXT_IMAGE_STATIC) == BST_CHECKED ? 1 : 0;
-					config_cache_last = IsDlgButtonChecked(view_page,IDC_CACHE_LAST_IMAGE_STATIC) == BST_CHECKED ? 1 : 0;
-					config_rotate_in_memory_only = IsDlgButtonChecked(view_page,IDC_ROTATE_IMAGE_WITHOUT_MODIFYING_FILE) == BST_CHECKED ? 1 : 0;
+					{
+						int old_toolbar_large;
+						int old_toolbar_show_delete;
+						int old_toolbar_show_zoom;
+						int old_toolbar_show_rotate;
+
+						config_auto_zoom = IsDlgButtonChecked(view_page,IDC_AUTO_ZOOM) == BST_CHECKED ? 1 : 0;
+						config_auto_zoom_type = ComboBox_GetCurSel(GetDlgItem(view_page,IDC_AUTO_SIZE_WINDOW_COMBOBOX));
+						config_loop_animations_once = IsDlgButtonChecked(view_page,IDC_LOOP_ANIMATIONS_ONCE_STATIC) == BST_CHECKED ? 1 : 0;
+						config_preload_next = IsDlgButtonChecked(view_page,IDC_PRELOAD_NEXT_IMAGE_STATIC) == BST_CHECKED ? 1 : 0;
+						config_cache_last = IsDlgButtonChecked(view_page,IDC_CACHE_LAST_IMAGE_STATIC) == BST_CHECKED ? 1 : 0;
+						config_rotate_in_memory_only = IsDlgButtonChecked(view_page,IDC_ROTATE_IMAGE_WITHOUT_MODIFYING_FILE) == BST_CHECKED ? 1 : 0;
+
+						old_toolbar_large = config_toolbar_large;
+						old_toolbar_show_delete = config_toolbar_show_delete;
+						old_toolbar_show_zoom = config_toolbar_show_zoom;
+						old_toolbar_show_rotate = config_toolbar_show_rotate;
+
+						config_toolbar_large = IsDlgButtonChecked(view_page,IDC_TOOLBAR_LARGE) == BST_CHECKED ? 1 : 0;
+						config_toolbar_show_delete = IsDlgButtonChecked(view_page,IDC_TOOLBAR_SHOW_DELETE) == BST_CHECKED ? 1 : 0;
+						config_toolbar_show_zoom = IsDlgButtonChecked(view_page,IDC_TOOLBAR_SHOW_ZOOM) == BST_CHECKED ? 1 : 0;
+						config_toolbar_show_rotate = IsDlgButtonChecked(view_page,IDC_TOOLBAR_SHOW_ROTATE) == BST_CHECKED ? 1 : 0;
+
+						if ((old_toolbar_large != config_toolbar_large) || (old_toolbar_show_delete != config_toolbar_show_delete) || (old_toolbar_show_zoom != config_toolbar_show_zoom) || (old_toolbar_show_rotate != config_toolbar_show_rotate))
+						{
+							if (config_show_controls)
+							{
+								_viv_controls_show(0);
+								_viv_controls_show(1);
+							}
+						}
+					}
 					
 					// copy keys.
 					_viv_key_list_copy(_viv_key_list,(_viv_key_list_t *)GetWindowLongPtr(GetDlgItem(controls_page,IDC_COMMANDS_LIST),GWLP_USERDATA));
@@ -11206,6 +11244,8 @@ static void _viv_controls_show(int show)
 	{
 		if (!_viv_toolbar_hwnd)
 		{
+			int icon_size;
+
 			os_RegisterClassEx(
 				CS_DBLCLKS,
 				_viv_rebar_proc,
@@ -11234,27 +11274,54 @@ static void _viv_controls_show(int show)
 			SendMessage(_viv_toolbar_hwnd,TB_SETEXTENDEDSTYLE,0,TBSTYLE_EX_MIXEDBUTTONS|TBSTYLE_EX_HIDECLIPPEDBUTTONS|TBSTYLE_EX_DOUBLEBUFFER);
 			SendMessage(_viv_toolbar_hwnd,TB_BUTTONSTRUCTSIZE,sizeof(TBBUTTON),0);
 			
-			_viv_toolbar_image_list = ImageList_Create((16 * os_logical_wide) / 96,(16 * os_logical_high) / 96,ILC_COLOR24|ILC_MASK,0,0);
+			icon_size = config_toolbar_large ? 24 : 16;
+			_viv_toolbar_image_list = ImageList_Create((icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,ILC_COLOR32|ILC_MASK,0,0);
 			
-			ImageList_AddIcon(_viv_toolbar_image_list,LoadIcon(os_hinstance,(LPCTSTR)IDI_PREV));
-			ImageList_AddIcon(_viv_toolbar_image_list,LoadIcon(os_hinstance,(LPCTSTR)IDI_PLAY));
-			ImageList_AddIcon(_viv_toolbar_image_list,LoadIcon(os_hinstance,(LPCTSTR)IDI_PAUSE));
-			ImageList_AddIcon(_viv_toolbar_image_list,LoadIcon(os_hinstance,(LPCTSTR)IDI_NEXT));
-			ImageList_AddIcon(_viv_toolbar_image_list,LoadIcon(os_hinstance,(LPCTSTR)IDI_BESTFIT));
-			ImageList_AddIcon(_viv_toolbar_image_list,LoadIcon(os_hinstance,(LPCTSTR)IDI_1TO1));
-			ImageList_AddIcon(_viv_toolbar_image_list,LoadIcon(os_hinstance,(LPCTSTR)IDI_ROTATE_CW));
-			ImageList_AddIcon(_viv_toolbar_image_list,LoadIcon(os_hinstance,(LPCTSTR)IDI_ROTATE_CCW));
-
-			SendMessage(_viv_toolbar_hwnd,TB_SETIMAGELIST,0,(LPARAM)_viv_toolbar_image_list);
-
 			{
-				TBBUTTON buttons[11];
-				wchar_t button_text[11][STRING_SIZE];
+				HICON hicon;
+				int image_prev;
+				int image_play;
+				int image_pause;
+				int image_next;
+				int image_bestfit;
+				int image_1to1;
+				int image_rotate_cw;
+				int image_rotate_ccw;
+				int image_delete;
+				int image_zoom_in;
+				int image_zoom_out;
+				TBBUTTON buttons[16];
+				wchar_t button_text[16][STRING_SIZE];
 				int buttoni;
 				
+				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_PREV,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
+				image_prev = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
+				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_PLAY,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
+				image_play = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
+				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_PAUSE,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
+				image_pause = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
+				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_NEXT,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
+				image_next = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
+				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_BESTFIT,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
+				image_bestfit = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
+				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_1TO1,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
+				image_1to1 = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
+				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_ROTATE_CW,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
+				image_rotate_cw = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
+				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_ROTATE_CCW,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
+				image_rotate_ccw = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
+				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_DELETE,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
+				image_delete = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
+				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_ZOOM_IN,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
+				image_zoom_in = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
+				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_ZOOM_OUT,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
+				image_zoom_out = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
+
+				SendMessage(_viv_toolbar_hwnd,TB_SETIMAGELIST,0,(LPARAM)_viv_toolbar_image_list);
+
 				buttoni = 0;
 	
-				buttons[buttoni].iBitmap = 0;
+				buttons[buttoni].iBitmap = image_prev;
 				buttons[buttoni].idCommand = VIV_ID_NAV_PREV;
 				buttons[buttoni].fsState = TBSTATE_ENABLED;
 				buttons[buttoni].fsStyle = TBSTYLE_BUTTON;
@@ -11262,13 +11329,24 @@ static void _viv_controls_show(int show)
 				buttons[buttoni].iString = (INT_PTR)button_text[buttoni];
 				buttoni++;
 				
-				buttons[buttoni].iBitmap = 3;
+				buttons[buttoni].iBitmap = image_next;
 				buttons[buttoni].idCommand = VIV_ID_NAV_NEXT;
 				buttons[buttoni].fsState = TBSTATE_ENABLED;
 				buttons[buttoni].fsStyle = TBSTYLE_BUTTON;
 				string_copy_utf8_string(button_text[buttoni],localization_get_string(LOCALIZATION_ID_TOOLBAR_NEXT_IMAGE_BUTTON));
 				buttons[buttoni].iString = (INT_PTR)button_text[buttoni];
 				buttoni++;
+
+				if (config_toolbar_show_delete)
+				{
+					buttons[buttoni].iBitmap = image_delete;
+					buttons[buttoni].idCommand = VIV_ID_FILE_DELETE;
+					buttons[buttoni].fsState = TBSTATE_ENABLED;
+					buttons[buttoni].fsStyle = TBSTYLE_BUTTON;
+					string_copy_utf8_string(button_text[buttoni],localization_get_string(LOCALIZATION_ID_TOOLBAR_DELETE_BUTTON));
+					buttons[buttoni].iString = (INT_PTR)button_text[buttoni];
+					buttoni++;
+				}
 	
 				buttons[buttoni].iBitmap = 0;
 				buttons[buttoni].idCommand = 0;
@@ -11277,7 +11355,7 @@ static void _viv_controls_show(int show)
 				buttons[buttoni].iString = 0;
 				buttoni++;
 				
-				buttons[buttoni].iBitmap = 1;
+				buttons[buttoni].iBitmap = image_play;
 				buttons[buttoni].idCommand = VIV_ID_SLIDESHOW_PLAY_ONLY;
 				buttons[buttoni].fsState = TBSTATE_ENABLED;
 				buttons[buttoni].fsStyle = TBSTYLE_BUTTON|TBSTYLE_CHECK|TBSTYLE_GROUP;
@@ -11285,13 +11363,65 @@ static void _viv_controls_show(int show)
 				buttons[buttoni].iString = (INT_PTR)button_text[buttoni];
 				buttoni++;
 	
-				buttons[buttoni].iBitmap = 2;
+				buttons[buttoni].iBitmap = image_pause;
 				buttons[buttoni].idCommand = VIV_ID_SLIDESHOW_PAUSE_ONLY;
 				buttons[buttoni].fsState = TBSTATE_ENABLED;
 				buttons[buttoni].fsStyle = TBSTYLE_BUTTON|TBSTYLE_CHECK|TBSTYLE_GROUP;
 				string_copy_utf8_string(button_text[buttoni],localization_get_string(LOCALIZATION_ID_TOOLBAR_PAUSE_SLIDESHOW_BUTTON));
 				buttons[buttoni].iString = (INT_PTR)button_text[buttoni];
 				buttoni++;
+
+				if (config_toolbar_show_rotate)
+				{
+					buttons[buttoni].iBitmap = 0;
+					buttons[buttoni].idCommand = 0;
+					buttons[buttoni].fsState = 0;
+					buttons[buttoni].fsStyle = TBSTYLE_SEP;
+					buttons[buttoni].iString = 0;
+					buttoni++;
+
+					buttons[buttoni].iBitmap = image_rotate_ccw;
+					buttons[buttoni].idCommand = VIV_ID_EDIT_ROTATE_270;
+					buttons[buttoni].fsState = TBSTATE_ENABLED;
+					buttons[buttoni].fsStyle = TBSTYLE_BUTTON;
+					string_copy_utf8_string(button_text[buttoni],localization_get_string(LOCALIZATION_ID_TOOLBAR_ROTATE_COUNTERCLOCKWISE_BUTTON));
+					buttons[buttoni].iString = (INT_PTR)button_text[buttoni];
+					buttoni++;
+
+					buttons[buttoni].iBitmap = image_rotate_cw;
+					buttons[buttoni].idCommand = VIV_ID_EDIT_ROTATE_90;
+					buttons[buttoni].fsState = TBSTATE_ENABLED;
+					buttons[buttoni].fsStyle = TBSTYLE_BUTTON;
+					string_copy_utf8_string(button_text[buttoni],localization_get_string(LOCALIZATION_ID_TOOLBAR_ROTATE_CLOCKWISE_BUTTON));
+					buttons[buttoni].iString = (INT_PTR)button_text[buttoni];
+					buttoni++;
+				}
+
+				if (config_toolbar_show_zoom)
+				{
+					buttons[buttoni].iBitmap = 0;
+					buttons[buttoni].idCommand = 0;
+					buttons[buttoni].fsState = 0;
+					buttons[buttoni].fsStyle = TBSTYLE_SEP;
+					buttons[buttoni].iString = 0;
+					buttoni++;
+
+					buttons[buttoni].iBitmap = image_zoom_out;
+					buttons[buttoni].idCommand = VIV_ID_VIEW_ZOOM_OUT;
+					buttons[buttoni].fsState = TBSTATE_ENABLED;
+					buttons[buttoni].fsStyle = TBSTYLE_BUTTON;
+					string_copy_utf8_string(button_text[buttoni],localization_get_string(LOCALIZATION_ID_TOOLBAR_ZOOM_OUT_BUTTON));
+					buttons[buttoni].iString = (INT_PTR)button_text[buttoni];
+					buttoni++;
+
+					buttons[buttoni].iBitmap = image_zoom_in;
+					buttons[buttoni].idCommand = VIV_ID_VIEW_ZOOM_IN;
+					buttons[buttoni].fsState = TBSTATE_ENABLED;
+					buttons[buttoni].fsStyle = TBSTYLE_BUTTON;
+					string_copy_utf8_string(button_text[buttoni],localization_get_string(LOCALIZATION_ID_TOOLBAR_ZOOM_IN_BUTTON));
+					buttons[buttoni].iString = (INT_PTR)button_text[buttoni];
+					buttoni++;
+				}
 	
 				buttons[buttoni].iBitmap = 0;
 				buttons[buttoni].idCommand = 0;
@@ -11299,30 +11429,8 @@ static void _viv_controls_show(int show)
 				buttons[buttoni].fsStyle = TBSTYLE_SEP;
 				buttons[buttoni].iString = 0;
 				buttoni++;
-				buttons[buttoni].iBitmap = 7;
-				buttons[buttoni].idCommand = VIV_ID_EDIT_ROTATE_270;
-				buttons[buttoni].fsState = TBSTATE_ENABLED;
-				buttons[buttoni].fsStyle = TBSTYLE_BUTTON;
-				string_copy_utf8_string(button_text[buttoni],localization_get_string(LOCALIZATION_ID_TOOLBAR_ROTATE_COUNTERCLOCKWISE_BUTTON));
-				buttons[buttoni].iString = (INT_PTR)button_text[buttoni];
-				buttoni++;
 
-				buttons[buttoni].iBitmap = 6;
-				buttons[buttoni].idCommand = VIV_ID_EDIT_ROTATE_90;
-				buttons[buttoni].fsState = TBSTATE_ENABLED;
-				buttons[buttoni].fsStyle = TBSTYLE_BUTTON;
-				string_copy_utf8_string(button_text[buttoni],localization_get_string(LOCALIZATION_ID_TOOLBAR_ROTATE_CLOCKWISE_BUTTON));
-				buttons[buttoni].iString = (INT_PTR)button_text[buttoni];
-				buttoni++;
-
-				buttons[buttoni].iBitmap = 0;
-				buttons[buttoni].idCommand = 0;
-				buttons[buttoni].fsState = 0;
-				buttons[buttoni].fsStyle = TBSTYLE_SEP;
-				buttons[buttoni].iString = 0;
-				buttoni++;
-
-				buttons[buttoni].iBitmap = 4;
+				buttons[buttoni].iBitmap = image_bestfit;
 				buttons[buttoni].idCommand = VIV_ID_VIEW_BESTFIT;
 				buttons[buttoni].fsState = TBSTATE_ENABLED;
 				buttons[buttoni].fsStyle = TBSTYLE_BUTTON;
@@ -11330,7 +11438,7 @@ static void _viv_controls_show(int show)
 				buttons[buttoni].iString = (INT_PTR)button_text[buttoni];
 				buttoni++;
 
-				buttons[buttoni].iBitmap = 5;
+				buttons[buttoni].iBitmap = image_1to1;
 				buttons[buttoni].idCommand = VIV_ID_VIEW_1TO1;
 				buttons[buttoni].fsState = TBSTATE_ENABLED;
 				buttons[buttoni].fsStyle = TBSTYLE_BUTTON;
@@ -11338,7 +11446,7 @@ static void _viv_controls_show(int show)
 				buttons[buttoni].iString = (INT_PTR)button_text[buttoni];
 				buttoni++;
 
-				SendMessage(_viv_toolbar_hwnd,TB_ADDBUTTONS,11,(LPARAM)buttons);
+				SendMessage(_viv_toolbar_hwnd,TB_ADDBUTTONS,buttoni,(LPARAM)buttons);
 			}
 
 			_viv_toolbar_update_buttons();
@@ -11366,7 +11474,6 @@ static void _viv_controls_show(int show)
 	
 	_viv_on_size();
 }
-
 static void _viv_status_update(void)
 {
 	if (_viv_status_hwnd)
@@ -11960,13 +12067,16 @@ static void _viv_toolbar_update_buttons(void)
 		
 		SendMessage(_viv_toolbar_hwnd,TB_SETBUTTONINFO,VIV_ID_VIEW_BESTFIT,(LPARAM)&tbbinfo);
 		
-		// rotate buttons are only usable when there is a loaded image.
+		// delete/rotate/zoom buttons are only usable when there is a loaded image.
 		tbbinfo.cbSize = sizeof(TBBUTTONINFO);
 		tbbinfo.dwMask = TBIF_STATE;
 		tbbinfo.fsState = ((*_viv_current_fd->cFileName) && (!_viv_file_not_found) && (!_viv_load_failed)) ? (TBSTATE_ENABLED) : (0);
 		
+		SendMessage(_viv_toolbar_hwnd,TB_SETBUTTONINFO,VIV_ID_FILE_DELETE,(LPARAM)&tbbinfo);
 		SendMessage(_viv_toolbar_hwnd,TB_SETBUTTONINFO,VIV_ID_EDIT_ROTATE_90,(LPARAM)&tbbinfo);
 		SendMessage(_viv_toolbar_hwnd,TB_SETBUTTONINFO,VIV_ID_EDIT_ROTATE_270,(LPARAM)&tbbinfo);
+		SendMessage(_viv_toolbar_hwnd,TB_SETBUTTONINFO,VIV_ID_VIEW_ZOOM_IN,(LPARAM)&tbbinfo);
+		SendMessage(_viv_toolbar_hwnd,TB_SETBUTTONINFO,VIV_ID_VIEW_ZOOM_OUT,(LPARAM)&tbbinfo);
 	}
 }
 

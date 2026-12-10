@@ -27,6 +27,9 @@
 #define IDD_EVERYTHING                  129
 #define IDI_ROTATE_CW                   130
 #define IDI_ROTATE_CCW                  131
+#define IDI_DELETE                      132
+#define IDI_ZOOM_IN                     133
+#define IDI_ZOOM_OUT                    134
 #define IDC_TAB1                        1003
 #define IDC_BMP                         1006
 #define IDC_GIF                         1007
@@ -133,15 +136,19 @@
 #define IDC_EDGE_CLICK_ZONE_UNIT_STATIC     1069
 #define IDC_EDGE_CLICK_ZONE_DISABLED_STATIC 1070
 #define IDC_ROTATE_IMAGE_WITHOUT_MODIFYING_FILE 1071
+#define IDC_TOOLBAR_LARGE               1072
+#define IDC_TOOLBAR_SHOW_DELETE         1073
+#define IDC_TOOLBAR_SHOW_ZOOM           1074
+#define IDC_TOOLBAR_SHOW_ROTATE         1075
 
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NO_MFC                     1
-#define _APS_NEXT_RESOURCE_VALUE        132
+#define _APS_NEXT_RESOURCE_VALUE        135
 #define _APS_NEXT_COMMAND_VALUE         40048
-#define _APS_NEXT_CONTROL_VALUE         1072
+#define _APS_NEXT_CONTROL_VALUE         1076
 #define _APS_NEXT_SYMED_VALUE           109
 #endif
 #endif

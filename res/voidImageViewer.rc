@@ -65,7 +65,7 @@ BEGIN
     LTEXT           "Static",IDC_PAGEPLACEHOLDER,106,26,186,214,NOT WS_VISIBLE
 END
 
-IDD_VIEW DIALOGEX 0, 0, 194, 199
+IDD_VIEW DIALOGEX 0, 0, 194, 262
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD | WS_CLIPSIBLINGS
 EXSTYLE WS_EX_CONTROLPARENT
 FONT 8, "MS Shell Dlg", 0, 0, 0x0
@@ -84,10 +84,14 @@ BEGIN
     CONTROL         "Cache &last image",IDC_CACHE_LAST_IMAGE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,0,103,192,10
     CONTROL         "Rotate image &without modifying the file",IDC_ROTATE_IMAGE_WITHOUT_MODIFYING_FILE,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,0,120,192,10
-    LTEXT           "&Windowed background color:",IDC_WINDOWEDBACKGROUNDCOLOR_STATIC,0,138,96,8
-    PUSHBUTTON      "",IDC_WINDOWEDBACKGROUNDCOLOR,96,136,50,14,BS_BITMAP
-    LTEXT           "&Fullscreen background color:",IDC_FULLSCREENBACKGROUNDCOLOR_STATIC,0,156,96,8
-    PUSHBUTTON      "",IDC_FULLSCREENBACKGROUNDCOLOR,96,154,50,14,BS_BITMAP
+    CONTROL         "Large toolbar buttons",IDC_TOOLBAR_LARGE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,0,136,192,10
+    CONTROL         "Show delete button on toolbar",IDC_TOOLBAR_SHOW_DELETE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,0,152,192,10
+    CONTROL         "Show zoom buttons on toolbar",IDC_TOOLBAR_SHOW_ZOOM,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,0,168,192,10
+    CONTROL         "Show rotate buttons on toolbar",IDC_TOOLBAR_SHOW_ROTATE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,0,184,192,10
+    LTEXT           "&Windowed background color:",IDC_WINDOWEDBACKGROUNDCOLOR_STATIC,0,202,96,8
+    PUSHBUTTON      "",IDC_WINDOWEDBACKGROUNDCOLOR,96,200,50,14,BS_BITMAP
+    LTEXT           "&Fullscreen background color:",IDC_FULLSCREENBACKGROUNDCOLOR_STATIC,0,220,96,8
+    PUSHBUTTON      "",IDC_FULLSCREENBACKGROUNDCOLOR,96,218,50,14,BS_BITMAP
 END
 
 IDD_CONTROLS DIALOGEX 0, 0, 194, 216
@@ -206,6 +210,9 @@ IDI_1TO1                ICON                    "1to1-8bit.ico"
 IDI_BESTFIT             ICON                    "bestfit.ico"
 IDI_ROTATE_CW           ICON                    "rotate_cw.ico"
 IDI_ROTATE_CCW          ICON                    "rotate_ccw.ico"
+IDI_DELETE              ICON                    "delete.ico"
+IDI_ZOOM_IN             ICON                    "zoom_in.ico"
+IDI_ZOOM_OUT            ICON                    "zoom_out.ico"
 
 /////////////////////////////////////////////////////////////////////////////
 //

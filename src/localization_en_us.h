@@ -193,6 +193,9 @@ static const utf8_t *_localization_string_array_en_us[LOCALIZATION_ID_COUNT] =
 	"Actual Size", // LOCALIZATION_ID_TOOLBAR_ACTUAL_SIZE_BUTTON,
 	"Rotate Clockwise", // LOCALIZATION_ID_TOOLBAR_ROTATE_CLOCKWISE_BUTTON,
 	"Rotate Counterclockwise", // LOCALIZATION_ID_TOOLBAR_ROTATE_COUNTERCLOCKWISE_BUTTON,
+	"Delete", // LOCALIZATION_ID_TOOLBAR_DELETE_BUTTON,
+	"Zoom In", // LOCALIZATION_ID_TOOLBAR_ZOOM_IN_BUTTON,
+	"Zoom Out", // LOCALIZATION_ID_TOOLBAR_ZOOM_OUT_BUTTON,
 
 	// Status bar
 	"PRELOAD", // LOCALIZATION_ID_STATUS_BAR_PRELOAD,
@@ -289,6 +292,11 @@ static const utf8_t *_localization_string_array_en_us[LOCALIZATION_ID_COUNT] =
 	"px", // LOCALIZATION_ID_EDGE_CLICK_ZONE_UNIT_STATIC,
 	"(0 = disabled)", // LOCALIZATION_ID_EDGE_CLICK_ZONE_DISABLED_STATIC,
 	"Rotate image &without modifying the file", // LOCALIZATION_ID_ROTATE_IMAGE_WITHOUT_MODIFYING_FILE_STATIC,
+
+	"Large toolbar buttons", // LOCALIZATION_ID_TOOLBAR_LARGE_STATIC,
+	"Show delete button on toolbar", // LOCALIZATION_ID_TOOLBAR_SHOW_DELETE_STATIC,
+	"Show zoom buttons on toolbar", // LOCALIZATION_ID_TOOLBAR_SHOW_ZOOM_STATIC,
+	"Show rotate buttons on toolbar", // LOCALIZATION_ID_TOOLBAR_SHOW_ROTATE_STATIC,
 
 	// Association descriptions
 	"Bitmap Image",
