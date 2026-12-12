@@ -330,6 +330,7 @@ enum
 	_VIV_MENU_NAVIGATE,
 	_VIV_MENU_NAVIGATE_SORT,
 	_VIV_MENU_NAVIGATE_PLAYLIST,
+	_VIV_MENU_OPEN_WITH,
 	_VIV_MENU_HELP,
 	_VIV_MENU_COUNT,
 };
@@ -487,6 +488,11 @@ static void _viv_file_set_desktop_wallpaper(void);
 static void _viv_edit_rotate(int counterclockwise);
 static void _viv_file_edit(void);
 static void _viv_open_file_location(void);
+static void _viv_open_with(void);
+static void _viv_open_with_clear(void);
+static void _viv_open_with_show_dialog(void);
+static int _viv_open_with_build_menu(HMENU submenu);
+static void _viv_open_with_invoke(int index);
 static void _viv_properties(void);
 static void _viv_doing_cancel(void);
 static int _viv_get_edge_click_zone(int x);
@@ -797,6 +803,58 @@ static BYTE _viv_is_prevent_sleep = 0;
 static DWORD last_process_command_line_tick;
 static BYTE got_last_process_command_line_tick = 0;
 
+typedef struct _viv_IAssocHandler _viv_IAssocHandler;
+typedef struct _viv_IEnumAssocHandlers _viv_IEnumAssocHandlers;
+
+typedef struct _viv_IAssocHandlerVtbl
+{
+	HRESULT (__stdcall *QueryInterface)(_viv_IAssocHandler *This,REFIID riid,void **ppvObject);
+	ULONG (__stdcall *AddRef)(_viv_IAssocHandler *This);
+	ULONG (__stdcall *Release)(_viv_IAssocHandler *This);
+	HRESULT (__stdcall *GetName)(_viv_IAssocHandler *This,LPWSTR *ppsz);
+	HRESULT (__stdcall *GetUIName)(_viv_IAssocHandler *This,LPWSTR *ppsz);
+	HRESULT (__stdcall *GetIconLocation)(_viv_IAssocHandler *This,LPWSTR *ppszPath,int *pIndex);
+	HRESULT (__stdcall *IsRecommended)(_viv_IAssocHandler *This);
+	HRESULT (__stdcall *MakeDefault)(_viv_IAssocHandler *This,LPCWSTR pszDescription);
+	HRESULT (__stdcall *Invoke)(_viv_IAssocHandler *This,IDataObject *pdo);
+	HRESULT (__stdcall *CreateInvoker)(_viv_IAssocHandler *This,IDataObject *pdo,void **ppInvoker);
+}_viv_IAssocHandlerVtbl;
+
+struct _viv_IAssocHandler
+{
+	_viv_IAssocHandlerVtbl *lpVtbl;
+};
+
+typedef struct _viv_IEnumAssocHandlersVtbl
+{
+	HRESULT (__stdcall *QueryInterface)(_viv_IEnumAssocHandlers *This,REFIID riid,void **ppvObject);
+	ULONG (__stdcall *AddRef)(_viv_IEnumAssocHandlers *This);
+	ULONG (__stdcall *Release)(_viv_IEnumAssocHandlers *This);
+	HRESULT (__stdcall *Next)(_viv_IEnumAssocHandlers *This,ULONG celt,_viv_IAssocHandler **rgelt,ULONG *pceltFetched);
+}_viv_IEnumAssocHandlersVtbl;
+
+struct _viv_IEnumAssocHandlers
+{
+	_viv_IEnumAssocHandlersVtbl *lpVtbl;
+};
+
+#define _VIV_OPEN_WITH_MAX_APPS 16
+
+typedef struct _viv_open_with_app_s
+{
+	wchar_t ui_name[STRING_SIZE];
+	_viv_IAssocHandler *handler;
+} _viv_open_with_app_t;
+
+static _viv_open_with_app_t _viv_open_with_apps[_VIV_OPEN_WITH_MAX_APPS];
+static int _viv_open_with_app_count = 0;
+static HMENU _viv_open_with_hmenu = 0;
+
+typedef HRESULT (WINAPI *_viv_SHAssocEnumHandlers_func_t)(PCWSTR pszExtra, int afFilter, _viv_IEnumAssocHandlers **ppEnumHandler);
+
+static _viv_SHAssocEnumHandlers_func_t _viv_SHAssocEnumHandlers = 0;
+static int _viv_SHAssocEnumHandlers_loaded = 0;
+
 //static BYTE _viv_is_alt = 0;
 
 // MF_OWNERDRAW = don't show in menu.
@@ -812,6 +870,7 @@ static _viv_command_t _viv_commands[] =
 	{LOCALIZATION_ID_ADD_EVERYTHING_SEARCH,MF_STRING|MF_OWNERDRAW,_VIV_MENU_FILE,VIV_ID_FILE_ADD_EVERYTHING_SEARCH},
 	{LOCALIZATION_ID_INVALID,MF_SEPARATOR,_VIV_MENU_FILE,0},
 	{LOCALIZATION_ID_OPEN_FILE_LOCATION,MF_STRING,_VIV_MENU_FILE,VIV_ID_FILE_OPEN_FILE_LOCATION},
+	{LOCALIZATION_ID_OPEN_WITH,MF_POPUP,_VIV_MENU_FILE,_VIV_MENU_OPEN_WITH},
 	{LOCALIZATION_ID_EDIT,MF_STRING,_VIV_MENU_FILE,VIV_ID_FILE_EDIT},
 	{LOCALIZATION_ID_PREVIEW,MF_STRING,_VIV_MENU_FILE,VIV_ID_FILE_PREVIEW},
 	{LOCALIZATION_ID_PRINT,MF_STRING,_VIV_MENU_FILE,VIV_ID_FILE_PRINT},
@@ -1106,6 +1165,7 @@ WORD _viv_context_menu_items[] =
 	_VIV_MENU_NAVIGATE_SORT,
 	0,
 	VIV_ID_FILE_OPEN_FILE_LOCATION,
+	VIV_ID_FILE_OPEN_WITH,
 	VIV_ID_FILE_SET_DESKTOP_WALLPAPER,
 	VIV_ID_FILE_EDIT,
 	VIV_ID_FILE_PRINT,
@@ -1667,6 +1727,18 @@ static void _viv_command(int command_id)
 
 static void _viv_command_with_is_key_repeat(int command_id,int is_key_repeat)
 {
+	if ((command_id >= VIV_ID_OPEN_WITH_APP_BASE) && (command_id < VIV_ID_OPEN_WITH_APP_BASE + _VIV_OPEN_WITH_MAX_APPS))
+	{
+		_viv_open_with_invoke(command_id - VIV_ID_OPEN_WITH_APP_BASE);
+		return;
+	}
+
+	if (command_id == VIV_ID_OPEN_WITH_CHOOSE)
+	{
+		_viv_open_with_show_dialog();
+		return;
+	}
+
 	// Parse the menu selections:
 	switch (command_id)
 	{
@@ -2511,6 +2583,10 @@ debug_printf("SWP %d %d %d %d\n",rect.left,rect.top,rect.right - rect.left,rect.
 		case VIV_ID_FILE_OPEN_FILE_LOCATION:
 			_viv_open_file_location();
 			break;
+
+		case VIV_ID_FILE_OPEN_WITH:
+			_viv_open_with();
+			break;
 			
 		case VIV_ID_FILE_OPEN_EVERYTHING_SEARCH:	
 			_viv_search_everything(0);
@@ -3074,6 +3150,52 @@ debug_printf("NEXT AFTER LOAD %S\n",fd->cFileName);
 			hmenu = GetMenu(hwnd);
 
 			_viv_check_menus(hmenu);
+
+			if (_viv_open_with_hmenu)
+			{
+				_viv_open_with_build_menu(_viv_open_with_hmenu);
+			}
+			
+			break;
+		}
+
+		case WM_INITMENUPOPUP:
+		{
+			HMENU popup;
+			
+			popup = (HMENU)wParam;
+
+			if (popup == _viv_open_with_hmenu)
+			{
+				_viv_open_with_build_menu(popup);
+			}
+			else
+			{
+				int item_count;
+				int i;
+				int is_open_with;
+				
+				item_count = GetMenuItemCount(popup);
+				is_open_with = 0;
+				
+				for (i = 0; i < item_count; i++)
+				{
+					UINT id;
+					
+					id = GetMenuItemID(popup, i);
+					if ((id == VIV_ID_OPEN_WITH_CHOOSE) || ((id >= VIV_ID_OPEN_WITH_APP_BASE) && (id < VIV_ID_OPEN_WITH_APP_MAX)))
+					{
+						is_open_with = 1;
+						break;
+					}
+				}
+				
+				if (is_open_with)
+				{
+					_viv_open_with_hmenu = popup;
+					_viv_open_with_build_menu(popup);
+				}
+			}
 			
 			break;
 		}
@@ -3464,53 +3586,67 @@ debug_printf("NEXT AFTER LOAD %S\n",fd->cFileName);
 						
 						if ((_viv_context_menu_items[i] != VIV_ID_VIEW_MENU) || (!config_show_menu))
 						{
-							int command_index;
-							
-							command_index = _viv_command_index_from_command_id(_viv_context_menu_items[i]);
-							
-							// its a command
-							if (command_index != -1)
+							if (_viv_context_menu_items[i] == VIV_ID_FILE_OPEN_WITH)
 							{
-								int key_command_index;
+								HMENU openwith;
 								wchar_t text_wbuf[STRING_SIZE];
-								wchar_t key_text[STRING_SIZE];
-								
-								key_command_index = command_index;
-								
-								switch(_viv_commands[command_index].command_id)
-								{
-									case VIV_ID_SLIDESHOW_PAUSE:
-										string_copy_utf8_string(text_wbuf,localization_get_string(LOCALIZATION_ID_PLAY_PAUSE));
-										break;
-										
-									default:
-										string_copy_utf8_string(text_wbuf,localization_get_string(_viv_commands[command_index].localization_id));
-										break;
-										
-								}
-								
-								switch (_viv_commands[command_index].command_id)
-								{
-									
-									case VIV_ID_FILE_DELETE:
-										key_command_index = _viv_command_index_from_command_id(VIV_ID_FILE_DELETE_RECYCLE);
-										break;
-										
-								}
 
-								if (key_command_index >= 0)
-								{
-									if (_viv_key_list->start[key_command_index])
-									{
-										_viv_get_key_text(key_text,_viv_key_list->start[key_command_index]->key);
-										
-										string_cat_utf8(text_wbuf,(const utf8_t *)"\t");
-										string_cat(text_wbuf,key_text);
-									}
-								}
-									
-								AppendMenu(curmenu,_viv_commands[command_index].flags & (~(MF_DELETE|MF_OWNERDRAW)),_viv_commands[command_index].command_id,text_wbuf);
+								string_copy_utf8_string(text_wbuf,localization_get_string(LOCALIZATION_ID_OPEN_WITH));
+								openwith = CreatePopupMenu();
+								_viv_open_with_build_menu(openwith);
+								AppendMenu(curmenu,MF_POPUP,(UINT_PTR)openwith,text_wbuf);
 								was_seperator = 0;
+							}
+							else
+							{
+								int command_index;
+								
+								command_index = _viv_command_index_from_command_id(_viv_context_menu_items[i]);
+								
+								// its a command
+								if (command_index != -1)
+								{
+									int key_command_index;
+									wchar_t text_wbuf[STRING_SIZE];
+									wchar_t key_text[STRING_SIZE];
+									
+									key_command_index = command_index;
+									
+									switch(_viv_commands[command_index].command_id)
+									{
+										case VIV_ID_SLIDESHOW_PAUSE:
+											string_copy_utf8_string(text_wbuf,localization_get_string(LOCALIZATION_ID_PLAY_PAUSE));
+											break;
+											
+										default:
+											string_copy_utf8_string(text_wbuf,localization_get_string(_viv_commands[command_index].localization_id));
+											break;
+											
+									}
+									
+									switch (_viv_commands[command_index].command_id)
+									{
+										
+										case VIV_ID_FILE_DELETE:
+											key_command_index = _viv_command_index_from_command_id(VIV_ID_FILE_DELETE_RECYCLE);
+											break;
+											
+									}
+
+									if (key_command_index >= 0)
+									{
+										if (_viv_key_list->start[key_command_index])
+										{
+											_viv_get_key_text(key_text,_viv_key_list->start[key_command_index]->key);
+											
+											string_cat_utf8(text_wbuf,(const utf8_t *)"\t");
+											string_cat(text_wbuf,key_text);
+										}
+									}
+										
+									AppendMenu(curmenu,_viv_commands[command_index].flags & (~(MF_DELETE|MF_OWNERDRAW)),_viv_commands[command_index].command_id,text_wbuf);
+									was_seperator = 0;
+								}
 							}
 						}
 					}
@@ -7224,6 +7360,7 @@ static void _viv_check_menus(HMENU hmenu)
 	EnableMenuItem(hmenu,VIV_ID_FILE_EDIT,is_image_enabled);
 	EnableMenuItem(hmenu,VIV_ID_EDIT_MOVE_TO,is_image_enabled);
 	EnableMenuItem(hmenu,VIV_ID_FILE_OPEN_FILE_LOCATION,is_image_enabled);
+	EnableMenuItem(hmenu,VIV_ID_FILE_OPEN_WITH,is_image_enabled);
 	EnableMenuItem(hmenu,VIV_ID_FILE_PREVIEW,is_image_enabled);
 	EnableMenuItem(hmenu,VIV_ID_FILE_PRINT,is_image_enabled);
 	EnableMenuItem(hmenu,VIV_ID_FILE_PROPERTIES,is_image_enabled);
@@ -7968,6 +8105,218 @@ static void _viv_open_file_location(void)
 			os_shell_execute(_viv_hwnd,path,0,NULL,NULL);
 		}
 	}
+}
+
+static void _viv_open_with_clear(void)
+{
+	int i;
+	
+	for(i=0;i<_viv_open_with_app_count;i++)
+	{
+		if (_viv_open_with_apps[i].handler)
+		{
+			_viv_open_with_apps[i].handler->lpVtbl->Release(_viv_open_with_apps[i].handler);
+			_viv_open_with_apps[i].handler = 0;
+		}
+		
+		_viv_open_with_apps[i].ui_name[0] = 0;
+	}
+	
+	_viv_open_with_app_count = 0;
+}
+
+static void _viv_open_with_show_dialog(void)
+{
+	if (*_viv_current_fd->cFileName)
+	{
+		SHELLEXECUTEINFO sei;
+		
+		os_zero_memory(&sei,sizeof(SHELLEXECUTEINFO));
+		sei.cbSize = sizeof(SHELLEXECUTEINFO);
+		sei.fMask = SEE_MASK_INVOKEIDLIST;
+		sei.hwnd = _viv_hwnd;
+		sei.lpVerb = L"openas";
+		sei.lpFile = _viv_current_fd->cFileName;
+		sei.nShow = SW_SHOWNORMAL;
+		
+		if (!ShellExecuteEx(&sei))
+		{
+			wchar_t params[STRING_SIZE + 16];
+			
+			string_copy_utf8_string(params,"shell32.dll,OpenAs_RunDLL ");
+			string_cat(params,_viv_current_fd->cFileName);
+			os_shell_execute(_viv_hwnd,L"rundll32.exe",0,NULL,params);
+		}
+	}
+}
+
+static IDataObject *_viv_get_file_data_object(const wchar_t *filename)
+{
+	IDataObject *data_object;
+	IShellFolder *desktop;
+	
+	data_object = 0;
+	desktop = 0;
+	
+	if (SUCCEEDED(SHGetDesktopFolder(&desktop)))
+	{
+		ITEMIDLIST *pidl;
+		
+		pidl = os_ILCreateFromPath(filename);
+		if (pidl)
+		{
+			IShellFolder *parent;
+			LPCITEMIDLIST child;
+			
+			parent = 0;
+			child = 0;
+			
+			if (SUCCEEDED(SHBindToParent(pidl,&IID_IShellFolder,(void **)&parent,&child)))
+			{
+				parent->lpVtbl->GetUIObjectOf(parent,_viv_hwnd,1,&child,&IID_IDataObject,NULL,(void **)&data_object);
+				parent->lpVtbl->Release(parent);
+			}
+			
+			CoTaskMemFree(pidl);
+		}
+		
+		desktop->lpVtbl->Release(desktop);
+	}
+	
+	return data_object;
+}
+
+static void _viv_open_with_invoke(int index)
+{
+	if ((index >= 0) && (index < _viv_open_with_app_count))
+	{
+		_viv_IAssocHandler *handler;
+		
+		handler = _viv_open_with_apps[index].handler;
+		if (handler)
+		{
+			IDataObject *data_object;
+			
+			data_object = _viv_get_file_data_object(_viv_current_fd->cFileName);
+			if (data_object)
+			{
+				handler->lpVtbl->Invoke(handler,data_object);
+				data_object->lpVtbl->Release(data_object);
+			}
+		}
+	}
+}
+
+static int _viv_open_with_build_menu(HMENU submenu)
+{
+	wchar_t *ext;
+	_viv_IEnumAssocHandlers *enum_handlers;
+	
+	_viv_open_with_clear();
+	
+	while(GetMenuItemCount(submenu) > 0)
+	{
+		RemoveMenu(submenu,0,MF_BYPOSITION);
+	}
+	
+	if (!*_viv_current_fd->cFileName)
+	{
+		AppendMenuW(submenu,MF_STRING|MF_GRAYED,0,L"(no file)");
+		return 0;
+	}
+	
+	if (!_viv_SHAssocEnumHandlers_loaded)
+	{
+		HMODULE shell32;
+		
+		_viv_SHAssocEnumHandlers_loaded = 1;
+		shell32 = GetModuleHandleW(L"shell32.dll");
+		if (!shell32) shell32 = LoadLibraryW(L"shell32.dll");
+		
+		if (shell32)
+		{
+			_viv_SHAssocEnumHandlers = (_viv_SHAssocEnumHandlers_func_t)GetProcAddress(shell32,"SHAssocEnumHandlers");
+		}
+	}
+	
+	enum_handlers = 0;
+	ext = string_get_extension(_viv_current_fd->cFileName);
+	
+	if (_viv_SHAssocEnumHandlers && ext && *ext)
+	{
+		wchar_t extbuf[MAX_PATH];
+		
+		extbuf[0] = '.';
+		string_copy(extbuf + 1,ext);
+		
+		if (SUCCEEDED(_viv_SHAssocEnumHandlers(extbuf,0,&enum_handlers)) && enum_handlers)
+		{
+			for(;;)
+			{
+				_viv_IAssocHandler *handler;
+				ULONG got;
+				LPWSTR ui_name;
+				
+				handler = 0;
+				got = 0;
+				
+				if (enum_handlers->lpVtbl->Next(enum_handlers,1,&handler,&got) != S_OK)
+				{
+					break;
+				}
+				
+				if (!handler || !got)
+				{
+					if (handler) handler->lpVtbl->Release(handler);
+					break;
+				}
+				
+				ui_name = 0;
+				if (SUCCEEDED(handler->lpVtbl->GetUIName(handler,&ui_name)) && ui_name)
+				{
+					if (_viv_open_with_app_count < _VIV_OPEN_WITH_MAX_APPS)
+					{
+						string_copy(_viv_open_with_apps[_viv_open_with_app_count].ui_name,ui_name);
+						_viv_open_with_apps[_viv_open_with_app_count].handler = handler;
+						AppendMenuW(submenu,MF_STRING,VIV_ID_OPEN_WITH_APP_BASE + _viv_open_with_app_count,_viv_open_with_apps[_viv_open_with_app_count].ui_name);
+						_viv_open_with_app_count++;
+						handler = 0; // kept
+					}
+					
+					CoTaskMemFree(ui_name);
+				}
+				
+				if (handler)
+				{
+					handler->lpVtbl->Release(handler);
+				}
+				
+				if (_viv_open_with_app_count >= _VIV_OPEN_WITH_MAX_APPS)
+				{
+					break;
+				}
+			}
+			
+			enum_handlers->lpVtbl->Release(enum_handlers);
+		}
+	}
+	
+	if (_viv_open_with_app_count == 0)
+	{
+		// fallback: no submenu apps available, show a single chooser item
+		AppendMenuW(submenu,MF_STRING,VIV_ID_OPEN_WITH_CHOOSE,L"Choose another app...");
+		return 0;
+	}
+	
+	AppendMenuW(submenu,MF_SEPARATOR,0,0);
+	AppendMenuW(submenu,MF_STRING,VIV_ID_OPEN_WITH_CHOOSE,L"Choose another app...");
+	
+	return 1;
+}
+
+static void _viv_open_with(void)
+{
+	_viv_open_with_show_dialog();
 }
 
 
@@ -11275,9 +11624,9 @@ static void _viv_controls_show(int show)
 			SendMessage(_viv_toolbar_hwnd,TB_BUTTONSTRUCTSIZE,sizeof(TBBUTTON),0);
 			
 			icon_size = config_toolbar_large ? 24 : 16;
-			_viv_toolbar_image_list = ImageList_Create((icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,ILC_COLOR32|ILC_MASK,0,0);
-			
 			{
+				int icon_w;
+				int icon_h;
 				HICON hicon;
 				int image_prev;
 				int image_play;
@@ -11293,29 +11642,46 @@ static void _viv_controls_show(int show)
 				TBBUTTON buttons[16];
 				wchar_t button_text[16][STRING_SIZE];
 				int buttoni;
-				
-				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_PREV,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
-				image_prev = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
-				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_PLAY,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
-				image_play = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
-				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_PAUSE,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
-				image_pause = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
-				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_NEXT,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
-				image_next = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
-				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_BESTFIT,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
-				image_bestfit = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
-				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_1TO1,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
-				image_1to1 = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
-				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_ROTATE_CW,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
-				image_rotate_cw = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
-				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_ROTATE_CCW,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
-				image_rotate_ccw = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
-				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_DELETE,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
-				image_delete = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
-				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_ZOOM_IN,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
-				image_zoom_in = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
-				hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)IDI_ZOOM_OUT,IMAGE_ICON,(icon_size * os_logical_wide) / 96,(icon_size * os_logical_high) / 96,LR_DEFAULTCOLOR);
-				image_zoom_out = ImageList_AddIcon(_viv_toolbar_image_list,hicon); DestroyIcon(hicon);
+
+				icon_w = (icon_size * os_logical_wide) / 96;
+				icon_h = (icon_size * os_logical_high) / 96;
+
+				_viv_toolbar_image_list = ImageList_Create(icon_w,icon_h,ILC_COLOR32|ILC_MASK,0,0);
+				SendMessage(_viv_toolbar_hwnd,TB_SETBITMAPSIZE,0,MAKELONG(icon_w,icon_h));
+				SendMessage(_viv_toolbar_hwnd,TB_SETBUTTONSIZE,0,MAKELONG(icon_w + 8,icon_h + 8));
+
+				#define VIV_LOAD_TOOLBAR_ICON(id,idx) \
+					hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)(id),IMAGE_ICON,icon_w,icon_h,LR_DEFAULTCOLOR); \
+					if (!hicon) hicon = (HICON)LoadImage(os_hinstance,(LPCTSTR)(id),IMAGE_ICON,0,0,LR_DEFAULTCOLOR); \
+					idx = -1; \
+					if (hicon) \
+					{ \
+						HICON _hscaled = (HICON)CopyImage(hicon,IMAGE_ICON,icon_w,icon_h,0); \
+						if (_hscaled) \
+						{ \
+							idx = ImageList_ReplaceIcon(_viv_toolbar_image_list,-1,_hscaled); \
+							DestroyIcon(_hscaled); \
+						} \
+						else \
+						{ \
+							idx = ImageList_ReplaceIcon(_viv_toolbar_image_list,-1,hicon); \
+						} \
+						DestroyIcon(hicon); \
+					}
+
+				VIV_LOAD_TOOLBAR_ICON(IDI_PREV, image_prev);
+				VIV_LOAD_TOOLBAR_ICON(IDI_PLAY, image_play);
+				VIV_LOAD_TOOLBAR_ICON(IDI_PAUSE, image_pause);
+				VIV_LOAD_TOOLBAR_ICON(IDI_NEXT, image_next);
+				VIV_LOAD_TOOLBAR_ICON(IDI_BESTFIT, image_bestfit);
+				VIV_LOAD_TOOLBAR_ICON(IDI_1TO1, image_1to1);
+				VIV_LOAD_TOOLBAR_ICON(IDI_ROTATE_CW, image_rotate_cw);
+				VIV_LOAD_TOOLBAR_ICON(IDI_ROTATE_CCW, image_rotate_ccw);
+				VIV_LOAD_TOOLBAR_ICON(IDI_DELETE, image_delete);
+				VIV_LOAD_TOOLBAR_ICON(IDI_ZOOM_IN, image_zoom_in);
+				VIV_LOAD_TOOLBAR_ICON(IDI_ZOOM_OUT, image_zoom_out);
+
+				#undef VIV_LOAD_TOOLBAR_ICON
 
 				SendMessage(_viv_toolbar_hwnd,TB_SETIMAGELIST,0,(LPARAM)_viv_toolbar_image_list);
 
@@ -11336,17 +11702,6 @@ static void _viv_controls_show(int show)
 				string_copy_utf8_string(button_text[buttoni],localization_get_string(LOCALIZATION_ID_TOOLBAR_NEXT_IMAGE_BUTTON));
 				buttons[buttoni].iString = (INT_PTR)button_text[buttoni];
 				buttoni++;
-
-				if (config_toolbar_show_delete)
-				{
-					buttons[buttoni].iBitmap = image_delete;
-					buttons[buttoni].idCommand = VIV_ID_FILE_DELETE;
-					buttons[buttoni].fsState = TBSTATE_ENABLED;
-					buttons[buttoni].fsStyle = TBSTYLE_BUTTON;
-					string_copy_utf8_string(button_text[buttoni],localization_get_string(LOCALIZATION_ID_TOOLBAR_DELETE_BUTTON));
-					buttons[buttoni].iString = (INT_PTR)button_text[buttoni];
-					buttoni++;
-				}
 	
 				buttons[buttoni].iBitmap = 0;
 				buttons[buttoni].idCommand = 0;
@@ -11446,7 +11801,26 @@ static void _viv_controls_show(int show)
 				buttons[buttoni].iString = (INT_PTR)button_text[buttoni];
 				buttoni++;
 
+				if (config_toolbar_show_delete)
+				{
+					buttons[buttoni].iBitmap = 0;
+					buttons[buttoni].idCommand = 0;
+					buttons[buttoni].fsState = 0;
+					buttons[buttoni].fsStyle = TBSTYLE_SEP;
+					buttons[buttoni].iString = 0;
+					buttoni++;
+
+					buttons[buttoni].iBitmap = image_delete;
+					buttons[buttoni].idCommand = VIV_ID_FILE_DELETE;
+					buttons[buttoni].fsState = TBSTATE_ENABLED;
+					buttons[buttoni].fsStyle = TBSTYLE_BUTTON;
+					string_copy_utf8_string(button_text[buttoni],localization_get_string(LOCALIZATION_ID_TOOLBAR_DELETE_BUTTON));
+					buttons[buttoni].iString = (INT_PTR)button_text[buttoni];
+					buttoni++;
+				}
+
 				SendMessage(_viv_toolbar_hwnd,TB_ADDBUTTONS,buttoni,(LPARAM)buttons);
+				SendMessage(_viv_toolbar_hwnd,TB_AUTOSIZE,0,0);
 			}
 
 			_viv_toolbar_update_buttons();
@@ -11813,7 +12187,11 @@ static int _viv_get_controls_high(void)
 {
 	if (_viv_toolbar_hwnd)
 	{
-		return (32 * os_logical_high) / 96;
+		int h;
+
+		h = config_toolbar_large ? 48 : 32;
+
+		return (h * os_logical_high) / 96;
 	}
 	
 	return 0;
@@ -12727,6 +13105,12 @@ static HMENU _viv_create_menu(void)
 						}
 						
 						AppendMenu(menus[_viv_commands[i].menu_id],_viv_commands[i].flags & (~MF_DELETE),(UINT_PTR)menus[_viv_commands[i].command_id],text_wbuf);
+
+						if (_viv_commands[i].command_id == _VIV_MENU_OPEN_WITH)
+						{
+							_viv_open_with_hmenu = menus[_VIV_MENU_OPEN_WITH];
+							_viv_open_with_build_menu(_viv_open_with_hmenu);
+						}
 					}
 					else
 					{

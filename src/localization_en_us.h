@@ -39,6 +39,7 @@ static const utf8_t *_localization_string_array_en_us[LOCALIZATION_ID_COUNT] =
 	"Add Folder...", // LOCALIZATION_ID_ADD_FOLDER,
 	"Add Everything Search...", // LOCALIZATION_ID_ADD_EVERYTHING_SEARCH,
 	"Open File &Location...", // LOCALIZATION_ID_OPEN_FILE_LOCATION,
+	"Open &With...", // LOCALIZATION_ID_OPEN_WITH,
 	"&Edit...", // LOCALIZATION_ID_EDIT,
 	"Pre&view...", // LOCALIZATION_ID_PREVIEW,
 	"&Print...", // LOCALIZATION_ID_PRINT,

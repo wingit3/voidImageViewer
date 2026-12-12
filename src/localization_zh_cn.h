@@ -39,6 +39,7 @@ static const utf8_t *_localization_string_array_zh_cn[LOCALIZATION_ID_COUNT] =
 	"添加文件夹...", // LOCALIZATION_ID_ADD_FOLDER,
 	"添加 Everything 搜索...", // LOCALIZATION_ID_ADD_EVERYTHING_SEARCH,
 	"打开文件位置(&L)...", // LOCALIZATION_ID_OPEN_FILE_LOCATION,
+	"????(&W)...", // LOCALIZATION_ID_OPEN_WITH,
 	"编辑(&E)...", // LOCALIZATION_ID_EDIT,
 	"预览(&V)...", // LOCALIZATION_ID_PREVIEW,
 	"打印(&P)...", // LOCALIZATION_ID_PRINT,
