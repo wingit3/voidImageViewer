@@ -118,6 +118,7 @@ extern BYTE config_toolbar_move_window;
 extern BYTE config_windowed_hide_cursor;
 extern BYTE config_auto_zoom;
 extern BYTE config_pixel_info;
+extern BYTE config_escape_closes_in_fullscreen; // 1 = Esc in fullscreen quits the app instead of leaving fullscreen
 extern BYTE config_orientation;
 extern BYTE config_rotate_in_memory_only;
 extern BYTE config_toolbar_large;

@@ -88,6 +88,7 @@ BYTE config_show_thickframe = 1;
 BYTE config_toolbar_move_window = 1;
 BYTE config_windowed_hide_cursor = 1;
 BYTE config_pixel_info = 0;
+BYTE config_escape_closes_in_fullscreen = 0; // 1 = Esc in fullscreen quits the app instead of leaving fullscreen
 BYTE config_orientation = 1;
 BYTE config_rotate_in_memory_only = 1; // rotate the image in memory only, do not modify the image file.
 BYTE config_toolbar_large = 0; // 0=16px, 1=24px
@@ -127,6 +128,7 @@ static void _config_load_settings_by_location(const wchar_t *path,int is_root)
 		config_show_menu = ini_get_int(ini,(const utf8_t *)"show_menu",config_show_menu);
 		config_show_status = ini_get_int(ini,(const utf8_t *)"show_status",config_show_status);
 		config_pixel_info = ini_get_int(ini,(const utf8_t *)"statusbar_pixel_info",config_pixel_info);
+		config_escape_closes_in_fullscreen = ini_get_int(ini,(const utf8_t *)"escape_closes_in_fullscreen",config_escape_closes_in_fullscreen);
 		config_show_controls = ini_get_int(ini,(const utf8_t *)"show_controls",config_show_controls);
 		config_auto_zoom = ini_get_int(ini,(const utf8_t *)"auto_zoom",config_auto_zoom);
 		config_auto_zoom_type = ini_get_int(ini,(const utf8_t *)"auto_zoom_type",config_auto_zoom_type);
@@ -322,6 +324,7 @@ static void _config_save_settings_by_location(const wchar_t *path,int is_root)
 			_config_write_int(h,"show_menu",config_show_menu);
 			_config_write_int(h,"show_status",config_show_status);
 			_config_write_int(h,"statusbar_pixel_info",config_pixel_info);
+			_config_write_int(h,"escape_closes_in_fullscreen",config_escape_closes_in_fullscreen);
 			_config_write_int(h,"show_controls",config_show_controls);
 			_config_write_int(h,"auto_zoom",config_auto_zoom);
 			_config_write_int(h,"auto_zoom_type",config_auto_zoom_type);

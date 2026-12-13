@@ -24,7 +24,7 @@
 #   arch: x86 or x64 (default: x86)
 #   vs_version: vs2005, vs2019, vs2026, etc. (default: auto-detect)
 #   build_config: Release, Debug, etc. (default: Release)
-#   lang: English or Chinese (default: Chinese)
+#   lang: English or Chinese (default: English)
 #
 # Examples:
 #   .\build_installer.ps1 x64 vs2026 Release Chinese
@@ -35,7 +35,7 @@ param(
     [string]$Arch = "x86",
     [string]$VsVersion = "",
     [string]$BuildConfig = "Release",
-    [string]$Lang = "Chinese"
+    [string]$Lang = "English"
 )
 
 # Change to script directory
@@ -58,8 +58,8 @@ if (-not (Test-Path "version.nsh")) {
     exit 1
 }
 
-# Convert files to UTF-8 with BOM if needed (for Chinese support)
-if (Test-Path "convert_to_utf8_bom.ps1") {
+# Convert files to UTF-8 with BOM if needed (only required for Chinese support)
+if (($Lang -eq "Chinese") -and (Test-Path "convert_to_utf8_bom.ps1")) {
     Write-Host "Converting files to UTF-8 with BOM encoding..." -ForegroundColor Cyan
     & powershell -ExecutionPolicy Bypass -File "convert_to_utf8_bom.ps1" | Out-Null
 }

@@ -289,6 +289,8 @@
 
 #include "viv.h"
 
+#include <math.h>
+
 enum
 {
 	_VIV_COPYDATA_COMMAND_LINE,
@@ -545,6 +547,8 @@ static void _viv_reply_free(_viv_reply_t *e);
 static void _viv_controls_show(int show);
 static void _viv_status_show(int show);
 static void _viv_status_update(void);
+static void _viv_status_format_file_size(wchar_t *buf,ULONGLONG size);
+static void _viv_update_file_position(void);
 static void _viv_status_set(int part,const wchar_t *text);
 static int _viv_get_status_high(void);
 static int _viv_get_controls_high(void);
@@ -666,6 +670,9 @@ static HMODULE _viv_stobject_hmodule = 0;
 static _viv_playlist_t *_viv_playlist_start = 0;
 static _viv_playlist_t *_viv_playlist_last = 0;
 static int _viv_playlist_count = 0;
+static int _viv_file_position = 0;
+static int _viv_file_total = 0;
+static BYTE _viv_file_position_valid = 0;
 static _viv_playlist_t **_viv_playlist_shuffle_indexes = 0;
 static int _viv_playlist_shuffle_allocated = 0;
 static LARGE_INTEGER _viv_playlist_id = {0};
@@ -905,6 +912,7 @@ static _viv_command_t _viv_commands[] =
 	{LOCALIZATION_ID_FRAME,MF_STRING|MF_OWNERDRAW,_VIV_MENU_VIEW,VIV_ID_VIEW_THICKFRAME},
 	{LOCALIZATION_ID_MENU,MF_STRING,_VIV_MENU_VIEW,VIV_ID_VIEW_MENU},
 	{LOCALIZATION_ID_STATUS_BAR,MF_STRING,_VIV_MENU_VIEW,VIV_ID_VIEW_STATUS},
+	{LOCALIZATION_ID_VIEW_PIXEL_INFO,MF_STRING,_VIV_MENU_VIEW,VIV_ID_VIEW_PIXEL_INFO},
 	{LOCALIZATION_ID_CONTROLS,MF_STRING,_VIV_MENU_VIEW,VIV_ID_VIEW_CONTROLS},
 	{LOCALIZATION_ID_PRESET,MF_POPUP,_VIV_MENU_VIEW,_VIV_MENU_VIEW_PRESET},
 	{LOCALIZATION_ID_MINIMAL,MF_STRING,_VIV_MENU_VIEW_PRESET,VIV_ID_VIEW_PRESET_1},
@@ -1288,6 +1296,11 @@ static void _viv_update_title(void)
 	window_title[0] = 0;
 	filename = L"";
 
+	if (_viv_is_slideshow)
+	{
+		string_copy(window_title,L"\u25B6 ");
+	}
+
 	switch(config_title_bar_format)
 	{
 		case 0: // full path
@@ -1640,6 +1653,8 @@ debug_printf("LOAD %S is_preload %d\n",_viv_load_image_filename,is_preload);
 	{
 		os_copy_memory(_viv_current_fd,fd,sizeof(WIN32_FIND_DATA));
 		
+		_viv_file_position_valid = 0;
+		
 		_viv_update_title();
 	}
 }
@@ -1870,6 +1885,9 @@ static void _viv_command_with_is_key_repeat(int command_id,int is_key_repeat)
 			_viv_clear_preload();
 			_viv_clear_last();
 			
+			_viv_file_position_valid = 0;
+			_viv_status_update();
+			
 			break;
 		
 		case VIV_ID_NAV_SORT_ASCENDING:
@@ -1880,6 +1898,9 @@ static void _viv_command_with_is_key_repeat(int command_id,int is_key_repeat)
 			_viv_clear_preload();
 			_viv_clear_last();
 			
+			_viv_file_position_valid = 0;
+			_viv_status_update();
+			
 			break;
 			
 		case VIV_ID_NAV_SORT_DESCENDING:
@@ -1889,6 +1910,9 @@ static void _viv_command_with_is_key_repeat(int command_id,int is_key_repeat)
 			_viv_clear_loading_preload();
 			_viv_clear_preload();
 			_viv_clear_last();
+			
+			_viv_file_position_valid = 0;
+			_viv_status_update();
 			
 			break;
 		
@@ -2057,6 +2081,11 @@ static void _viv_command_with_is_key_repeat(int command_id,int is_key_repeat)
 		case VIV_ID_VIEW_STATUS:
 			config_show_status = !config_show_status;
 			_viv_update_frame();
+			break;
+
+		case VIV_ID_VIEW_PIXEL_INFO:
+			config_pixel_info = !config_pixel_info;
+			_viv_status_update();
 			break;
 			
 		case VIV_ID_VIEW_CONTROLS:
@@ -4508,10 +4537,21 @@ debug_printf("PAINT %d %d %d\n",_viv_frame_position,rw,rh);
 
 													rect_p = (RECT *)region_data->Buffer;
 													rect_run = region_data->rdh.nCount;
-													
+
+													{
+														int is_huge;
+
+														// source or destination is larger than 32767. This is common when
+														// zooming into very large images (avoid problematic halftone path).
+														is_huge = 0;
+														if ((rw > 32767) || (rh > 32767) || (mip_wide > 32767) || (mip_high > 32767))
+														{
+															is_huge = 1;
+														}
+
 													while(rect_run)
 													{
-														if (is_halftone)
+														if ((is_halftone) && (!is_huge))
 														{
 															HRGN clip_hrgn;
 														
@@ -4604,6 +4644,7 @@ debug_printf("PAINT %d %d %d\n",_viv_frame_position,rw,rh);
 															
 														rect_p++;
 														rect_run--;
+													}
 													}
 
 													if (is_halftone)
@@ -6626,6 +6667,14 @@ static int _viv_is_msg(MSG *msg)
 
 						if (_viv_is_fullscreen)
 						{
+							// optional one-press escape: quit instead of leaving fullscreen
+							if (config_escape_closes_in_fullscreen)
+							{
+								_viv_exit();
+
+								return 1;
+							}
+
 							_viv_toggle_fullscreen();
 							
 							// also pause slideshow
@@ -7086,6 +7135,7 @@ static void _viv_slideshow(void)
 		
 		_viv_is_slideshow = 1;
 		_viv_status_update();
+		_viv_update_title();
 		_viv_toolbar_update_buttons();
 		_viv_update_ontop();
 		_viv_update_prevent_sleep();
@@ -7261,8 +7311,17 @@ static void _viv_get_render_size(int *prw,int *prh)
 	*/
 	if (_viv_zoom_pos)
 	{
-		rw = rw + (int)((max_zoom_wide - rw) * _viv_zoom_presets[_viv_zoom_pos]);
-		rh = rh + (int)((max_zoom_high - rh) * _viv_zoom_presets[_viv_zoom_pos]);
+		// geometric scaling keeps wheel zoom smooth on very large images (issue #34 style case).
+		if ((rw > 0) && (rh > 0) && (max_zoom_wide > rw) && (max_zoom_high > rh))
+		{
+			rw = (int)(rw * pow((double)max_zoom_wide / (double)rw,_viv_zoom_presets[_viv_zoom_pos]));
+			rh = (int)(rh * pow((double)max_zoom_high / (double)rh,_viv_zoom_presets[_viv_zoom_pos]));
+		}
+		else
+		{
+			rw = rw + (int)((max_zoom_wide - rw) * _viv_zoom_presets[_viv_zoom_pos]);
+			rh = rh + (int)((max_zoom_high - rh) * _viv_zoom_presets[_viv_zoom_pos]);
+		}
 	}
 	
 	*prw = rw;
@@ -7376,6 +7435,7 @@ static void _viv_check_menus(HMENU hmenu)
 	CheckMenuItem(hmenu,VIV_ID_VIEW_MENU,config_show_menu ? MF_CHECKED : MF_UNCHECKED);
 	CheckMenuItem(hmenu,VIV_ID_VIEW_CONTROLS,config_show_controls ? MF_CHECKED : MF_UNCHECKED);
 	CheckMenuItem(hmenu,VIV_ID_VIEW_STATUS,config_show_status ? MF_CHECKED : MF_UNCHECKED);
+	CheckMenuItem(hmenu,VIV_ID_VIEW_PIXEL_INFO,config_pixel_info ? MF_CHECKED : MF_UNCHECKED);
 	CheckMenuItem(hmenu,VIV_ID_VIEW_ALLOW_SHRINKING,config_allow_shrinking ? MF_CHECKED : MF_UNCHECKED);
 	CheckMenuItem(hmenu,VIV_ID_VIEW_KEEP_ASPECT_RATIO,config_keep_aspect_ratio ? MF_CHECKED : MF_UNCHECKED);
 	CheckMenuItem(hmenu,VIV_ID_VIEW_FILL_WINDOW,fill_window ? MF_CHECKED : MF_UNCHECKED);
@@ -7865,6 +7925,7 @@ static void _viv_pause(void)
 	}
 
 	_viv_status_update();
+	_viv_update_title();
 	_viv_toolbar_update_buttons();
 	_viv_update_ontop();
 	_viv_update_prevent_sleep();
@@ -8522,6 +8583,7 @@ static INT_PTR CALLBACK _viv_options_general_proc(HWND hwnd,UINT msg,WPARAM wPar
 			os_SetDlgItemText_localization_id(hwnd,IDC_ASSOCIATIONS_GROUPBOX,LOCALIZATION_ID_ASSOCIATIONS);
 			os_SetDlgItemText_localization_id(hwnd,IDC_CHECKALL,LOCALIZATION_ID_CHECK_ALL);
 			os_SetDlgItemText_localization_id(hwnd,IDC_CHECKNONE,LOCALIZATION_ID_CHECK_NONE);
+			os_SetDlgItemText_localization_id(hwnd,IDC_ESCAPE_QUITS_FULLSCREEN,LOCALIZATION_ID_ESCAPE_QUITS_FULLSCREEN);
 
 			if (config_appdata) 
 			{
@@ -8531,6 +8593,11 @@ static INT_PTR CALLBACK _viv_options_general_proc(HWND hwnd,UINT msg,WPARAM wPar
 			if (config_multiple_instances) 
 			{
 				CheckDlgButton(hwnd,IDC_MULTIPLE_INSTANCES,BST_CHECKED);
+			}
+
+			if (config_escape_closes_in_fullscreen) 
+			{
+				CheckDlgButton(hwnd,IDC_ESCAPE_QUITS_FULLSCREEN,BST_CHECKED);
 			}
 			
 			for(exti=0;exti<_VIV_ASSOCIATION_COUNT;exti++)
@@ -9272,6 +9339,8 @@ static INT_PTR CALLBACK _viv_options_proc(HWND hwnd,UINT msg,WPARAM wParam,LPARA
 						{
 							config_multiple_instances = 1;
 						}
+
+						config_escape_closes_in_fullscreen = (IsDlgButtonChecked(general_page,IDC_ESCAPE_QUITS_FULLSCREEN) == BST_CHECKED) ? 1 : 0;
 						
 						if (IsDlgButtonChecked(general_page,IDC_STARTMENU) == BST_CHECKED) 
 						{
@@ -10005,6 +10074,7 @@ static void _viv_playlist_clearall(void)
 	_viv_playlist_last = 0;
 	_viv_playlist_count = 0;
 	_viv_playlist_id.QuadPart = 0;
+	_viv_file_position_valid = 0;
 }
 
 static void _viv_playlist_delete(const WIN32_FIND_DATA *fd)
@@ -10042,7 +10112,8 @@ static void _viv_playlist_delete(const WIN32_FIND_DATA *fd)
 		
 			mem_free(d);
 
-			_viv_playlist_count--;		
+			_viv_playlist_count--;
+			_viv_file_position_valid = 0;
 		}
 	}
 	else
@@ -10073,6 +10144,7 @@ static void _viv_playlist_delete(const WIN32_FIND_DATA *fd)
 			mem_free(d);
 
 			_viv_playlist_count--;
+			_viv_file_position_valid = 0;
 		}
 	}
 }
@@ -10093,6 +10165,8 @@ static void _viv_playlist_rename(const wchar_t *old_filename,const wchar_t *new_
 		
 		d = d->next;
 	}
+	
+	_viv_file_position_valid = 0;
 }
 
 static _viv_playlist_t *_viv_playlist_add(const WIN32_FIND_DATA *fd)
@@ -10159,6 +10233,7 @@ static _viv_playlist_t *_viv_playlist_add(const WIN32_FIND_DATA *fd)
 	}
 	
 	_viv_playlist_count++;
+	_viv_file_position_valid = 0;
 	
 	return d;
 }
@@ -11848,11 +11923,173 @@ static void _viv_controls_show(int show)
 	
 	_viv_on_size();
 }
+
+static void _viv_status_format_file_size(wchar_t *buf,ULONGLONG size)
+{
+	wchar_t numbuf[STRING_SIZE];
+	wchar_t outbuf[STRING_SIZE];
+	NUMBERFMTW numberfmt;
+	ULONGLONG unit;
+	ULONGLONG whole;
+	ULONGLONG frac;
+	const wchar_t *suffix;
+
+	numberfmt.NumDigits = 0;
+	numberfmt.LeadingZero = 0;
+	numberfmt.Grouping = 3;
+	numberfmt.lpDecimalSep = L".";
+	numberfmt.lpThousandSep = L",";
+	numberfmt.NegativeOrder = 0;
+
+	if (size >= 1024ULL * 1024ULL * 1024ULL)
+	{
+		unit = 1024ULL * 1024ULL * 1024ULL;
+		suffix = L" GB";
+	}
+	else
+	if (size >= 1024ULL * 1024ULL)
+	{
+		unit = 1024ULL * 1024ULL;
+		suffix = L" MB";
+	}
+	else
+	{
+		string_format_number(numbuf,(__int64)((size + 1023) / 1024));
+		GetNumberFormatW(LOCALE_USER_DEFAULT,0,numbuf,&numberfmt,outbuf,STRING_SIZE);
+		string_copy(buf,outbuf);
+		string_cat_utf8(buf,(const utf8_t *)" KB");
+		return;
+	}
+
+	whole = size / unit;
+	frac = (((size % unit) * 100) + (unit / 2)) / unit;
+	if (frac >= 100)
+	{
+		whole++;
+		frac = 0;
+	}
+
+	string_format_number(numbuf,(__int64)whole);
+	GetNumberFormatW(LOCALE_USER_DEFAULT,0,numbuf,&numberfmt,outbuf,STRING_SIZE);
+	string_copy(buf,outbuf);
+	string_cat_utf8(buf,(const utf8_t *)".");
+	numbuf[0] = (wchar_t)('0' + (frac / 10));
+	numbuf[1] = (wchar_t)('0' + (frac % 10));
+	numbuf[2] = 0;
+	string_cat(buf,numbuf);
+	string_cat(buf,suffix);
+}
+
+static void _viv_update_file_position(void)
+{
+	if (_viv_file_position_valid)
+	{
+		return;
+	}
+
+	_viv_file_position = 0;
+	_viv_file_total = 0;
+
+	if (*_viv_current_fd->cFileName)
+	{
+		if (_viv_playlist_count > 0)
+		{
+			if (config_shuffle)
+			{
+				int index;
+
+				index = _viv_playlist_shuffle_index_from_fd(_viv_current_fd);
+				if (index != -1)
+				{
+					_viv_file_position = index + 1;
+					_viv_file_total = _viv_playlist_count;
+				}
+			}
+			else
+			{
+				_viv_playlist_t *d;
+				int index;
+
+				index = 1;
+				d = _viv_playlist_start;
+				while(d)
+				{
+					if ((d->fd.dwReserved0 == _viv_current_fd->dwReserved0) && (d->fd.dwReserved1 == _viv_current_fd->dwReserved1))
+					{
+						_viv_file_position = index;
+						_viv_file_total = _viv_playlist_count;
+						break;
+					}
+
+					index++;
+					d = d->next;
+				}
+			}
+		}
+
+		if (!_viv_file_total)
+		{
+			wchar_t path[STRING_SIZE];
+			wchar_t search[STRING_SIZE];
+			wchar_t full_path[STRING_SIZE];
+			WIN32_FIND_DATA fd;
+			HANDLE h;
+
+			string_get_path_part(path,_viv_current_fd->cFileName);
+			string_copy(search,path);
+			string_cat_utf8(search,(const utf8_t *)"\\*.*");
+
+			h = FindFirstFile(search,&fd);
+			if (h != INVALID_HANDLE_VALUE)
+			{
+				int total;
+				int before;
+
+				total = 0;
+				before = 0;
+
+				for(;;)
+				{
+					if (_viv_is_valid_filename(&fd))
+					{
+						WIN32_FIND_DATA full_fd;
+
+						string_path_combine(full_path,path,fd.cFileName);
+						os_copy_memory(&full_fd,&fd,sizeof(WIN32_FIND_DATA));
+						string_copy(full_fd.cFileName,full_path);
+						full_fd.dwReserved0 = 0;
+						full_fd.dwReserved1 = 0;
+
+						total++;
+
+						if (_viv_fd_compare(&full_fd,_viv_current_fd) < 0)
+						{
+							before++;
+						}
+					}
+
+					if (!FindNextFile(h,&fd)) break;
+				}
+
+				FindClose(h);
+
+				if (total)
+				{
+					_viv_file_position = before + 1;
+					_viv_file_total = total;
+				}
+			}
+		}
+	}
+
+	_viv_file_position_valid = 1;
+}
+
 static void _viv_status_update(void)
 {
 	if (_viv_status_hwnd)
 	{
-		int part_array[6];
+		int part_array[10];
 		RECT rect;
 		wchar_t widebuf[STRING_SIZE];
 		wchar_t highbuf[STRING_SIZE];
@@ -11861,12 +12098,17 @@ static void _viv_status_update(void)
 		wchar_t pixel_pos_buf[STRING_SIZE];
 		wchar_t pixel_rgb_buf[STRING_SIZE];
 		wchar_t preload_buf[STRING_SIZE];
+		wchar_t file_pos_buf[STRING_SIZE];
+		wchar_t modify_time_buf[STRING_SIZE];
+		wchar_t size_buf[STRING_SIZE];
 		HDC hdc;
 		int dimension_wide;
 		int frame_wide;
 		int preload_wide;
 		int pixel_pos_wide;
 		int pixel_rgb_wide;
+		int file_pos_wide;
+		int modify_time_wide;
 		int minwide;
 		
 		GetClientRect(_viv_hwnd,&rect);
@@ -11874,6 +12116,8 @@ static void _viv_status_update(void)
 		*preload_buf = 0;
 		*pixel_pos_buf = 0;
 		*pixel_rgb_buf = 0;
+		*file_pos_buf = 0;
+		*modify_time_buf = 0;
 		
 		if ((_viv_image_wide) && (_viv_image_high))
 		{
@@ -11898,27 +12142,15 @@ static void _viv_status_update(void)
 			
 			if (size.QuadPart)
 			{
-				NUMBERFMT numberfmt;
-				
 				if (*dimension_buf)
 				{
-					string_cat_utf8(dimension_buf," ");
+					string_cat_utf8(dimension_buf,(const utf8_t *)" ");
 				}
 				
-				string_cat_utf8(dimension_buf,"(");
-				string_format_number(widebuf,(size.QuadPart + 1023) / 1024);
-				
-				numberfmt.NumDigits = 0;
-				numberfmt.LeadingZero = 0;
-				numberfmt.Grouping = 3;
-				numberfmt.lpThousandSep = L",";
-				numberfmt.lpDecimalSep = L".";
-				numberfmt.NegativeOrder = 0;
-	    
-    			GetNumberFormat(LOCALE_USER_DEFAULT,0,widebuf,&numberfmt,highbuf,STRING_SIZE);
-				
-				string_cat(dimension_buf,highbuf);
-				string_cat_utf8(dimension_buf," KB)");
+				string_cat_utf8(dimension_buf,(const utf8_t *)"(");
+				_viv_status_format_file_size(size_buf,(VIV_UINT64)size.QuadPart);
+				string_cat(dimension_buf,size_buf);
+				string_cat_utf8(dimension_buf,(const utf8_t *)")");
 			}
 		}
 		
@@ -11950,6 +12182,33 @@ static void _viv_status_update(void)
 			string_copy_utf8_string(frame_buf,(const utf8_t *)"");
 		}
 		
+		_viv_update_file_position();
+		
+		if (_viv_file_total > 1)
+		{
+			string_format_number(widebuf,_viv_file_position);
+			string_copy(file_pos_buf,widebuf);
+			string_cat_utf8(file_pos_buf,(const utf8_t *)" / ");
+			string_format_number(highbuf,_viv_file_total);
+			string_cat(file_pos_buf,highbuf);
+		}
+		
+		if (*_viv_frame_fd->cFileName)
+		{
+			FILETIME local_ft;
+			SYSTEMTIME st;
+			wchar_t date_buf[128];
+			wchar_t time_buf[128];
+			
+			if (FileTimeToLocalFileTime(&_viv_frame_fd->ftLastWriteTime,&local_ft) &&
+				FileTimeToSystemTime(&local_ft,&st) &&
+				GetDateFormatW(LOCALE_USER_DEFAULT,DATE_SHORTDATE,&st,0,date_buf,128) &&
+				GetTimeFormatW(LOCALE_USER_DEFAULT,TIME_NOSECONDS,&st,0,time_buf,128))
+			{
+				string_printf(modify_time_buf,"%S %S",date_buf,time_buf);
+			}
+		}
+		
 		// this is just noise..
 		
 		if ((_viv_load_is_preload) && (_viv_preload_state == 0) && (!_viv_should_activate_preload_on_load) && (!_viv_load_image_terminate) && (!_viv_preload_frame_loaded_count))
@@ -11971,6 +12230,8 @@ static void _viv_status_update(void)
 		preload_wide = 0;
 		pixel_pos_wide = 0;
 		pixel_rgb_wide = 0;
+		file_pos_wide = 0;
+		modify_time_wide = 0;
 		minwide = (72 * os_logical_wide) / 96;
 
 		hdc = GetDC(_viv_status_hwnd);
@@ -12033,6 +12294,27 @@ static void _viv_status_update(void)
 					}
 				}
 
+				if (*file_pos_buf)
+				{
+					if (GetTextExtentPoint32(hdc,file_pos_buf,string_get_length(file_pos_buf),&size))
+					{
+						file_pos_wide = size.cx + GetSystemMetrics(SM_CXEDGE) * 5;
+						
+						if (file_pos_wide < minwide)
+						{
+							file_pos_wide = minwide;
+						}
+					}
+				}
+
+				if (*modify_time_buf)
+				{
+					if (GetTextExtentPoint32(hdc,modify_time_buf,string_get_length(modify_time_buf),&size))
+					{
+						modify_time_wide = size.cx + GetSystemMetrics(SM_CXEDGE) * 5;
+					}
+				}
+
 				SelectObject(hdc,last_font);
 			}
 			
@@ -12047,7 +12329,7 @@ static void _viv_status_update(void)
 			int part_wide;
 			
 			parti = 0;
-			part_wide = (rect.right - rect.left) - dimension_wide - frame_wide - preload_wide - pixel_pos_wide - pixel_rgb_wide;
+			part_wide = (rect.right - rect.left) - dimension_wide - frame_wide - modify_time_wide - file_pos_wide - preload_wide - pixel_pos_wide - pixel_rgb_wide;
 
 			part_array[parti] = part_wide;
 			if (part_array[parti] < 0)
@@ -12073,6 +12355,20 @@ static void _viv_status_update(void)
 			if (pixel_rgb_buf)
 			{
 				part_wide += pixel_rgb_wide;
+				part_array[parti] = part_wide;
+				parti++;
+			}
+			
+			if (*file_pos_buf)
+			{
+				part_wide += file_pos_wide;
+				part_array[parti] = part_wide;
+				parti++;
+			}
+			
+			if (*modify_time_buf)
+			{
+				part_wide += modify_time_wide;
 				part_array[parti] = part_wide;
 				parti++;
 			}
@@ -12118,7 +12414,11 @@ static void _viv_status_update(void)
 			else
 			if (_viv_is_slideshow)
 			{
-				string_copy_utf8_string(text_buf,localization_get_string(LOCALIZATION_ID_STATUS_BAR_SLIDESHOW_PLAYING));
+				wchar_t slideshow_buf[STRING_SIZE];
+				
+				string_copy_utf8_string(slideshow_buf,localization_get_string(LOCALIZATION_ID_STATUS_BAR_SLIDESHOW_PLAYING));
+				string_copy(text_buf,L"\u25B6 ");
+				string_cat(text_buf,slideshow_buf);
 				text = text_buf;
 			}
 		
@@ -12145,6 +12445,18 @@ static void _viv_status_update(void)
 			if (pixel_rgb_buf)
 			{
 				_viv_status_set(parti,pixel_rgb_buf);
+				parti++;
+			}
+			
+			if (*file_pos_buf)
+			{
+				_viv_status_set(parti,file_pos_buf);
+				parti++;
+			}
+			
+			if (*modify_time_buf)
+			{
+				_viv_status_set(parti,modify_time_buf);
 				parti++;
 			}
 			

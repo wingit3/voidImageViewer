@@ -70,6 +70,7 @@ static const utf8_t *_localization_string_array_en_us[LOCALIZATION_ID_COUNT] =
 	"Frame", // LOCALIZATION_ID_FRAME,
 	"&Menu", // LOCALIZATION_ID_MENU,
 	"Status &Bar", // LOCALIZATION_ID_STATUS_BAR,
+	"Pixel &Info", // LOCALIZATION_ID_VIEW_PIXEL_INFO,
 	"&Controls", // LOCALIZATION_ID_CONTROLS,
 	"&Preset", // LOCALIZATION_ID_PRESET,
 	"&Minimal", // LOCALIZATION_ID_MINIMAL,
@@ -287,6 +288,9 @@ static const utf8_t *_localization_string_array_en_us[LOCALIZATION_ID_COUNT] =
 	"Add Everything Search", // LOCALIZATION_ID_EVERYTHING_ADD_EVERYTHING_SEARCH_CAPTION,
 	"Load Everything Search", // LOCALIZATION_ID_EVERYTHING_LOAD_EVERYTHING_SEARCH_CAPTION,
 	"Randomize", // LOCALIZATION_ID_RANDOMIZE,
+
+	"Esc &quits from fullscreen", // LOCALIZATION_ID_ESCAPE_QUITS_FULLSCREEN,
+
 	"Copy To", // LOCALIZATION_ID_COPY_TO_CAPTION,
 	"Move To", // LOCALIZATION_ID_MOVE_TO_CAPTION,
 	"Edge click &zone:", // LOCALIZATION_ID_EDGE_CLICK_ZONE_STATIC,

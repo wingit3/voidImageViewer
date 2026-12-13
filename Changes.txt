@@ -1,3 +1,10 @@
+Sunday, 13 December 2026: Version 1.0.0.17
+	added Esc to quit from fullscreen setting.
+	added pixel info toggle to the View menu.
+	added file position, file size and modified time to the status bar.
+	added slideshow playing indicator to the title bar and status bar.
+	improved zooming and rendering of very large images.
+
 Monday, 12 January 2026: Version 1.0.0.15
 	fixed an issue with scrolling large images.
 	improved position offset when using numpad keys.

@@ -44,7 +44,7 @@
 ; Supported languages: English, Chinese
 ; Added by hesphoros (2026)
 !ifndef LANG
-	!define LANG "Chinese"  ; Default language
+	!define LANG "English"  ; Default language
 !endif
 
 ; we need admin access to write to program files and registry (associations).
@@ -102,7 +102,7 @@ SetCompressor /SOLID lzma
 Name "void Image Viewer"
 
 ; Output file name with language code
-OutFile "voidImageViewer-${VERSION}${BETAVERSION}.${TARGETMACHINE}.${LANG_CODE}-Setup.exe"
+OutFile "voidImageViewer-${VERSION}${BETAVERSION}-${TARGETMACHINE}-Setup.exe"
 	
 ; MUI settings
 !define MUI_ICON "..\res\voidImageViewer.ico"
@@ -144,8 +144,8 @@ VIAddVersionKey "LegalTrademarks" ""
 VIAddVersionKey "LegalCopyright" "Copyright (c) 2025 David Carpenter"
 VIAddVersionKey "FileDescription" "void Image Viewer Setup"
 
-VIAddVersionKey "FileVersion" "${VERSION}${BETAVERSION}.${TARGETMACHINE}.${LANG_CODE}"
-VIAddVersionKey "ProductVersion" "${VERSION}${BETAVERSION}.${TARGETMACHINE}.${LANG_CODE}"
+VIAddVersionKey "FileVersion" "${VERSION}${BETAVERSION}.${TARGETMACHINE}"
+VIAddVersionKey "ProductVersion" "${VERSION}${BETAVERSION}.${TARGETMACHINE}"
 
 Function .onInit
 

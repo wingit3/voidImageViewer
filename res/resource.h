@@ -140,6 +140,7 @@
 #define IDC_TOOLBAR_SHOW_DELETE         1073
 #define IDC_TOOLBAR_SHOW_ZOOM           1074
 #define IDC_TOOLBAR_SHOW_ROTATE         1075
+#define IDC_ESCAPE_QUITS_FULLSCREEN     1076
 
 // Next default values for new objects
 // 
@@ -148,7 +149,7 @@
 #define _APS_NO_MFC                     1
 #define _APS_NEXT_RESOURCE_VALUE        135
 #define _APS_NEXT_COMMAND_VALUE         40048
-#define _APS_NEXT_CONTROL_VALUE         1076
+#define _APS_NEXT_CONTROL_VALUE         1077
 #define _APS_NEXT_SYMED_VALUE           109
 #endif
 #endif
