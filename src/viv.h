@@ -240,6 +240,7 @@ enum
 #include "ini.h"
 #include "config.h"
 #include "webp.h"
+#include "wic.h"
 #include "small_pool.h"
 #include "safe_size.h"
 #include "everything_ipc.h"

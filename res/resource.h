@@ -141,6 +141,8 @@
 #define IDC_TOOLBAR_SHOW_ZOOM           1074
 #define IDC_TOOLBAR_SHOW_ROTATE         1075
 #define IDC_ESCAPE_QUITS_FULLSCREEN     1076
+#define IDC_HEIF                        1077
+#define IDC_HEIC                        1078
 
 // Next default values for new objects
 // 

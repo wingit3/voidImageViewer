@@ -373,6 +373,30 @@ no_webp_association:
 
 skip_webp_association:
 
+	; heif Associations
+	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 12" "State"
+	strcmp $R0 "0" no_heif_association
+	StrCpy $user_install_options "$user_install_options /heif"
+	Goto skip_heif_association
+
+no_heif_association:
+
+	StrCpy $user_install_options "$user_install_options /noheif"
+
+skip_heif_association:
+
+	; heic Associations
+	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 13" "State"
+	strcmp $R0 "0" no_heic_association
+	StrCpy $user_install_options "$user_install_options /heic"
+	Goto skip_heic_association
+
+no_heic_association:
+
+	StrCpy $user_install_options "$user_install_options /noheic"
+
+skip_heic_association:
+
 	; ----------------------------------
 	; begin voidImageViewer installation
 	; ----------------------------------

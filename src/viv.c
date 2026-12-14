@@ -638,6 +638,8 @@ static void _viv_start_first_frame(void);
 static void _viv_activate_preload(void);
 static int _viv_webp_info_proc(_viv_webp_t *viv_webp,DWORD frame_count,DWORD wide,DWORD high,int has_alpha);
 static int _viv_webp_frame_proc(_viv_webp_t *viv_webp,BYTE *pixels,int delay);
+static int _viv_wic_info_proc(_viv_webp_t *viv_webp,DWORD frame_count,DWORD wide,DWORD high,int has_alpha);
+static int _viv_wic_frame_proc(_viv_webp_t *viv_webp,BYTE *bgra_pixels,UINT wide,UINT high,int delay);
 static void _viv_clear_frames(_viv_frame_t *frames,int loaded_count);
 static void viv_copy_current_image_to_last_image(void);
 static void _viv_activate_last(void);
@@ -1217,6 +1219,8 @@ const char *_viv_association_extensions[] =
 	"tif",
 	"tiff",
 	"webp",
+	"heic",
+	"heif",
 };
 
 // registry description.
@@ -1231,6 +1235,8 @@ const localization_id_t _viv_association_description_localization_id_array[] =
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_TIF,
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_TIFF,
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_WEBP,
+	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_HEIC,
+	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_HEIF,
 };
 
 const char *_viv_association_icon_locations[] = 
@@ -1238,6 +1244,8 @@ const char *_viv_association_icon_locations[] =
 	NULL,
 	NULL,
 	"%1",
+	NULL,
+	NULL,
 	NULL,
 	NULL,
 	NULL,
@@ -1257,6 +1265,8 @@ const WORD _viv_association_dlg_item_id[] =
 	IDC_TIF,
 	IDC_TIFF,
 	IDC_WEBP,
+	IDC_HEIC,
+	IDC_HEIF,
 };
 
 #define _VIV_ASSOCIATION_COUNT	(sizeof(_viv_association_extensions) / sizeof(const wchar_t *))
@@ -2470,7 +2480,7 @@ debug_printf("SWP %d %d %d %d\n",rect.left,rect.top,rect.right - rect.left,rect.
 
 				string_copy(tobuf,_viv_last_open_file ? _viv_last_open_file : L"");
 				
-				string_printf(filter_wbuf,"%s (*.bmp;*.gif;*.ico;*.jpeg;*.jpg;*.png;*.tif;*.tiff;*.webp)%c*.bmp;*.gif;*.ico;*.jpeg;*.jpg;*.png;*.tif;*.tiff;*.webp%c%s (*.*)%c*.*%c",localization_get_string(LOCALIZATION_ID_OPEN_ALL_IMAGE_FILES),0,0,localization_get_string(LOCALIZATION_ID_OPEN_ALL_FILES),0,0);
+				string_printf(filter_wbuf,"%s (*.bmp;*.gif;*.heic;*.heif;*.ico;*.jpeg;*.jpg;*.png;*.tif;*.tiff;*.webp)%c*.bmp;*.gif;*.heic;*.heif;*.ico;*.jpeg;*.jpg;*.png;*.tif;*.tiff;*.webp%c%s (*.*)%c*.*%c",localization_get_string(LOCALIZATION_ID_OPEN_ALL_IMAGE_FILES),0,0,localization_get_string(LOCALIZATION_ID_OPEN_ALL_FILES),0,0);
 
 				string_copy_utf8_string(title_wbuf,localization_get_string(LOCALIZATION_ID_OPEN_IMAGE_CAPTION));
 				
@@ -11027,6 +11037,154 @@ static int _viv_webp_frame_proc(_viv_webp_t *viv_webp,BYTE *pixels,int delay)
 	return 1;
 }
 
+static int _viv_wic_info_proc(_viv_webp_t *viv_webp,DWORD frame_count,DWORD wide,DWORD high,int has_alpha)
+{
+	return _viv_webp_info_proc(viv_webp,frame_count,wide,high,has_alpha);
+}
+
+static int _viv_wic_frame_proc(_viv_webp_t *viv_webp,BYTE *bgra_pixels,UINT wide,UINT high,int delay)
+{
+	BYTE *p;
+	DWORD run;
+	BITMAPINFO bmi;
+	HBITMAP hbitmap;
+	int mip_wide;
+	int mip_high;
+	
+	(void)delay;
+
+	if ((viv_webp->frame_index) && (_viv_load_image_terminate))
+	{
+		return 0;
+	}
+
+	viv_webp->wide = wide;
+	viv_webp->high = high;
+
+	// WIC gives us BGRA. Composite alpha over the window background, then pack BGR.
+	p = bgra_pixels;
+	run = wide * high;
+	while(run)
+	{
+		int b;
+		int g;
+		int r;
+		int a;
+		
+		b = p[0];
+		g = p[1];
+		r = p[2];
+		a = p[3];
+		
+		if (a != 255)
+		{
+			b = config_windowed_background_color_b + ((b - config_windowed_background_color_b) * a) / 255;
+			g = config_windowed_background_color_g + ((g - config_windowed_background_color_g) * a) / 255;
+			r = config_windowed_background_color_r + ((r - config_windowed_background_color_r) * a) / 255;
+		}
+		
+		p[0] = b;
+		p[1] = g;
+		p[2] = r;
+		p[3] = 255;
+		
+		p += 4;
+		run--;
+	}
+
+	{
+		const BYTE *src;
+		BYTE *dst;
+		UINT high_run;
+		UINT row_bytes;
+		
+		src = bgra_pixels;
+		dst = bgra_pixels;
+		high_run = high;
+		row_bytes = ((wide * 3) + 3) & ~3;
+		
+		while(high_run)
+		{
+			UINT wide_run;
+			BYTE *wd;
+			const BYTE *rs;
+			
+			wide_run = wide;
+			wd = dst;
+			rs = src;
+			
+			while(wide_run)
+			{
+				wd[0] = rs[0];
+				wd[1] = rs[1];
+				wd[2] = rs[2];
+				rs += 4;
+				wd += 3;
+				wide_run--;
+			}
+			
+			src += wide * 4;
+			dst += row_bytes;
+			high_run--;
+		}
+	}
+
+	ZeroMemory(&bmi,sizeof(BITMAPINFO));
+	bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+	bmi.bmiHeader.biWidth = wide;
+	bmi.bmiHeader.biHeight = -(int)high;
+	bmi.bmiHeader.biPlanes = 1;
+	bmi.bmiHeader.biBitCount = 24;
+	bmi.bmiHeader.biCompression = BI_RGB;
+	
+	hbitmap = CreateCompatibleBitmap(viv_webp->screen_hdc,wide,high);
+	if (hbitmap)
+	{
+		SetDIBits(viv_webp->mem_hdc,hbitmap,0,high,bgra_pixels,&bmi,DIB_RGB_COLORS);
+		
+		if (viv_webp->orientation > 1)
+		{
+			HBITMAP new_hbitmap;
+			
+			new_hbitmap = _viv_orientate_hbitmap(hbitmap,viv_webp->orientation);
+			if (new_hbitmap)
+			{
+				DeleteObject(hbitmap);
+				hbitmap = new_hbitmap;
+			}
+		}
+		
+		if (viv_webp->frame_index == 0)
+		{
+			_viv_reply_load_image_first_frame_t first_frame;
+			
+			first_frame.wide = wide;
+			first_frame.high = high;
+			first_frame.frame.hbitmap = hbitmap;
+			first_frame.frame.mipmap = NULL;
+			first_frame.frame.delay = 0;
+			first_frame.frame_count = viv_webp->frame_count;
+			
+			_viv_get_mipmap(hbitmap,first_frame.wide,first_frame.high,_viv_load_render_wide/2,_viv_load_render_high/2,&mip_wide,&mip_high,&first_frame.frame.mipmap);
+			_viv_reply_add(_VIV_REPLY_LOAD_IMAGE_FIRST_FRAME,sizeof(_viv_reply_load_image_first_frame_t),&first_frame);
+		}
+		else
+		{
+			_viv_frame_t frame;
+			
+			frame.hbitmap = hbitmap;
+			frame.mipmap = NULL;
+			frame.delay = 0;
+			
+			_viv_get_mipmap(hbitmap,wide,high,_viv_load_render_wide/2,_viv_load_render_high/2,&mip_wide,&mip_high,&frame.mipmap);
+			_viv_reply_add(_VIV_REPLY_LOAD_IMAGE_ADDITIONAL_FRAME,sizeof(_viv_frame_t),&frame);
+		}
+		
+		viv_webp->frame_index++;
+	}
+	
+	return 1;
+}
 // 14.447 - CreateStreamOnHGlobal - this is too slow over slow networks -which doesn't matter because the gif wont show the first frame until the entire gif is loaded anyway.
 // 14.520 - CreateStreamOnHGlobal
 // 15.834 - SHCreateStreamOnFile
@@ -11501,6 +11659,14 @@ static DWORD WINAPI _viv_load_image_thread_proc(void *param)
 					if (viv_webp.frame_index > 0)
 					{
 						ret = 1;
+					}
+					else
+					{
+						// try WIC (HEIF/AVIF/JPEG XL when codecs installed)
+						if (wic_load_filename(_viv_load_image_filename,&viv_webp,_viv_wic_info_proc,_viv_wic_frame_proc))
+						{
+							ret = 1;
+						}
 					}
 				}
 
@@ -12950,9 +13116,9 @@ static void _viv_command_line_options(void)
 //		"/everything <search> Open files from an Everything search.\n"
 //		"/random <search>\tOpen random files from an Everything search.\n"
 		"/shuffle\t\tShuffle playlist.\n"
-		"/<bmp|gif|ico|jpeg|jpg|png|tif|tiff|webp>\n"
+		"/<bmp|gif|heic|heif|ico|jpeg|jpg|png|tif|tiff|webp>\n"
 		"\t\tInstall association.\n"
-		"/no<bmp|gif|ico|jpeg|jpg|png|tif|tiff|webp>\n"
+		"/no<bmp|gif|heic|heif|ico|jpeg|jpg|png|tif|tiff|webp>\n"
 		"\t\tUninstall association.\n"
 		"/appdata\t\tSave settings in appdata.\n"
 		"/noappdata\tSave settings in exe path.\n"
@@ -14496,7 +14662,7 @@ static int _viv_send_everything_search(HWND hwnd,int add,int randomize,const wch
 			DWORD size;
 			wchar_t new_search[STRING_SIZE];
 			
-			string_copy_utf8_string(new_search,"ext:bmp;gif;ico;jpeg;jpg;png;tif;tiff;webp <");
+			string_copy_utf8_string(new_search,"ext:bmp;gif;heic;heif;ico;jpeg;jpg;png;tif;tiff;webp <");
 			string_cat(new_search,search);
 			string_cat_utf8(new_search,">");
 
@@ -14959,7 +15125,7 @@ static void _viv_send_random_everything_search(void)
 		DWORD size;
 		wchar_t new_search[STRING_SIZE];
 		
-		string_copy_utf8_string(new_search,"ext:bmp;gif;ico;jpeg;jpg;png;tif;tiff;webp <");
+		string_copy_utf8_string(new_search,"ext:bmp;gif;heic;heif;ico;jpeg;jpg;png;tif;tiff;webp <");
 		string_cat(new_search,_viv_random);
 		string_cat_utf8(new_search,">");
 
