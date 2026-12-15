@@ -84,7 +84,6 @@
 // remove GetFileAttributesEx or replace with GetFileAttributes..
 // Ctrl + V to paste image from the clipboard into voidImageViewer??
 // a touch window from inside option
-// add support for APNG
 // A Play All Instances option that plays/pause all instances
 // keyboard shortcut to toggle Everything randomize.
 // middle mouse action, scroll and control slideshow speed
@@ -11051,7 +11050,10 @@ static int _viv_wic_frame_proc(_viv_webp_t *viv_webp,BYTE *bgra_pixels,UINT wide
 	int mip_wide;
 	int mip_high;
 	
-	(void)delay;
+	if (delay < 0)
+	{
+		delay = 0;
+	}
 
 	if ((viv_webp->frame_index) && (_viv_load_image_terminate))
 	{
@@ -11162,7 +11164,7 @@ static int _viv_wic_frame_proc(_viv_webp_t *viv_webp,BYTE *bgra_pixels,UINT wide
 			first_frame.high = high;
 			first_frame.frame.hbitmap = hbitmap;
 			first_frame.frame.mipmap = NULL;
-			first_frame.frame.delay = 0;
+			first_frame.frame.delay = delay;
 			first_frame.frame_count = viv_webp->frame_count;
 			
 			_viv_get_mipmap(hbitmap,first_frame.wide,first_frame.high,_viv_load_render_wide/2,_viv_load_render_high/2,&mip_wide,&mip_high,&first_frame.frame.mipmap);
@@ -11174,7 +11176,7 @@ static int _viv_wic_frame_proc(_viv_webp_t *viv_webp,BYTE *bgra_pixels,UINT wide
 			
 			frame.hbitmap = hbitmap;
 			frame.mipmap = NULL;
-			frame.delay = 0;
+			frame.delay = delay;
 			
 			_viv_get_mipmap(hbitmap,wide,high,_viv_load_render_wide/2,_viv_load_render_high/2,&mip_wide,&mip_high,&frame.mipmap);
 			_viv_reply_add(_VIV_REPLY_LOAD_IMAGE_ADDITIONAL_FRAME,sizeof(_viv_frame_t),&frame);
@@ -11346,10 +11348,28 @@ static DWORD WINAPI _viv_load_image_thread_proc(void *param)
 		{
 			void *image;
 			int load_ret;
+			_viv_webp_t viv_webp;
+			
+			image = NULL;
 			
 			// not implemented.
 			load_ret = 1; 
 			
+			viv_webp.screen_hdc = NULL;
+			viv_webp.mem_hdc = NULL;
+			viv_webp.frame_index = 0;
+			viv_webp.last_delay = 0;
+			viv_webp.orientation = orientation;
+			
+			// GDI+ only exposes the first frame of an APNG, so decode APNG
+			// animations directly before trying the regular format loaders.
+			if ((PathMatchSpecW(_viv_load_image_filename,L"*.png")) &&
+				(apng_load_filename(_viv_load_image_filename,&viv_webp,_viv_wic_info_proc,_viv_wic_frame_proc)))
+			{
+				ret = 1;
+			}
+			else
+			{
 			if ((os_GdipLoadImageFromStream) && (os_GdipLoadImageFromStreamICM) && (os_GdipGetImageWidth) && (os_GdipGetImageHeight) && (os_GdipImageGetFrameDimensionsCount) && (os_GdipImageGetFrameDimensionsList) && (os_GdipImageGetFrameCount) && (os_GdipGetPropertyItemSize) && (os_GdipGetPropertyItem) && (os_GdipImageSelectActiveFrame) && (os_GdipGetImageFlags) && (os_GdipDisposeImage) && (os_GdipCreateFromHDC) && (os_GdipSetCompositingMode) && (os_GdipSetCompositingQuality) && (os_GdipSetInterpolationMode) && (os_GdipSetPixelOffsetMode) && (os_GdipSetSmoothingMode) && (os_GdipDrawImageRectI) && (os_GdipDeleteGraphics))
 			{
 				if (config_icm)
@@ -11637,15 +11657,7 @@ static DWORD WINAPI _viv_load_image_thread_proc(void *param)
 			}
 			else
 			{
-				_viv_webp_t viv_webp;
-				
 				debug_printf("GDIPlus failed to load image %S %d\n",_viv_load_image_filename,load_ret);
-				
-				viv_webp.screen_hdc = NULL;
-				viv_webp.mem_hdc = NULL;
-				viv_webp.frame_index = 0;
-				viv_webp.last_delay = 0;
-				viv_webp.orientation = orientation;
 				
 				if (webp_load(stream,&viv_webp,_viv_webp_info_proc,_viv_webp_frame_proc))
 				{
@@ -11669,16 +11681,17 @@ static DWORD WINAPI _viv_load_image_thread_proc(void *param)
 						}
 					}
 				}
+			}
+			
+			if (viv_webp.mem_hdc)
+			{
+				DeleteDC(viv_webp.mem_hdc);
+			}
 
-				if (viv_webp.mem_hdc)
-				{
-					DeleteDC(viv_webp.mem_hdc);
-				}
-
-				if (viv_webp.screen_hdc)
-				{
-					ReleaseDC(NULL,viv_webp.screen_hdc);
-				}
+			if (viv_webp.screen_hdc)
+			{
+				ReleaseDC(NULL,viv_webp.screen_hdc);
+			}
 			}
 		}
 

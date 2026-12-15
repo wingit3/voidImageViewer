@@ -239,6 +239,7 @@ enum
 #include "utf8.h"
 #include "ini.h"
 #include "config.h"
+#include "apng.h"
 #include "webp.h"
 #include "wic.h"
 #include "small_pool.h"
