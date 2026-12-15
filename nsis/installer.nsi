@@ -397,6 +397,30 @@ no_heic_association:
 
 skip_heic_association:
 
+	; jxl Associations
+	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 14" "State"
+	strcmp $R0 "0" no_jxl_association
+	StrCpy $user_install_options "$user_install_options /jxl"
+	Goto skip_jxl_association
+
+no_jxl_association:
+
+	StrCpy $user_install_options "$user_install_options /nojxl"
+
+skip_jxl_association:
+
+	; jif Associations
+	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 15" "State"
+	strcmp $R0 "0" no_jif_association
+	StrCpy $user_install_options "$user_install_options /jif"
+	Goto skip_jif_association
+
+no_jif_association:
+
+	StrCpy $user_install_options "$user_install_options /nojif"
+
+skip_jif_association:
+
 	; ----------------------------------
 	; begin voidImageViewer installation
 	; ----------------------------------

@@ -315,4 +315,6 @@ static const utf8_t *_localization_string_array_en_us[LOCALIZATION_ID_COUNT] =
 	"WebP Image",
 	"HEIF Image",
 	"HEIC Image",
+	"JPEG XL Image",
+	"JPEG XL Image",
 };

@@ -143,6 +143,8 @@
 #define IDC_ESCAPE_QUITS_FULLSCREEN     1076
 #define IDC_HEIF                        1077
 #define IDC_HEIC                        1078
+#define IDC_JXL                         1079
+#define IDC_JIF                         1080
 
 // Next default values for new objects
 // 

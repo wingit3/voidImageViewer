@@ -1220,6 +1220,8 @@ const char *_viv_association_extensions[] =
 	"webp",
 	"heic",
 	"heif",
+	"jxl",
+	"jif",
 };
 
 // registry description.
@@ -1236,6 +1238,8 @@ const localization_id_t _viv_association_description_localization_id_array[] =
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_WEBP,
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_HEIC,
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_HEIF,
+	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_JXL,
+	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_JIF,
 };
 
 const char *_viv_association_icon_locations[] = 
@@ -1243,6 +1247,8 @@ const char *_viv_association_icon_locations[] =
 	NULL,
 	NULL,
 	"%1",
+	NULL,
+	NULL,
 	NULL,
 	NULL,
 	NULL,
@@ -1266,6 +1272,8 @@ const WORD _viv_association_dlg_item_id[] =
 	IDC_WEBP,
 	IDC_HEIC,
 	IDC_HEIF,
+	IDC_JXL,
+	IDC_JIF,
 };
 
 #define _VIV_ASSOCIATION_COUNT	(sizeof(_viv_association_extensions) / sizeof(const wchar_t *))
@@ -2479,7 +2487,7 @@ debug_printf("SWP %d %d %d %d\n",rect.left,rect.top,rect.right - rect.left,rect.
 
 				string_copy(tobuf,_viv_last_open_file ? _viv_last_open_file : L"");
 				
-				string_printf(filter_wbuf,"%s (*.bmp;*.gif;*.heic;*.heif;*.ico;*.jpeg;*.jpg;*.png;*.tif;*.tiff;*.webp)%c*.bmp;*.gif;*.heic;*.heif;*.ico;*.jpeg;*.jpg;*.png;*.tif;*.tiff;*.webp%c%s (*.*)%c*.*%c",localization_get_string(LOCALIZATION_ID_OPEN_ALL_IMAGE_FILES),0,0,localization_get_string(LOCALIZATION_ID_OPEN_ALL_FILES),0,0);
+				string_printf(filter_wbuf,"%s (*.bmp;*.gif;*.heic;*.heif;*.ico;*.jpeg;*.jpg;*.jif;*.jxl;*.png;*.tif;*.tiff;*.webp)%c*.bmp;*.gif;*.heic;*.heif;*.ico;*.jpeg;*.jpg;*.jif;*.jxl;*.png;*.tif;*.tiff;*.webp%c%s (*.*)%c*.*%c",localization_get_string(LOCALIZATION_ID_OPEN_ALL_IMAGE_FILES),0,0,localization_get_string(LOCALIZATION_ID_OPEN_ALL_FILES),0,0);
 
 				string_copy_utf8_string(title_wbuf,localization_get_string(LOCALIZATION_ID_OPEN_IMAGE_CAPTION));
 				
@@ -11187,6 +11195,21 @@ static int _viv_wic_frame_proc(_viv_webp_t *viv_webp,BYTE *bgra_pixels,UINT wide
 	
 	return 1;
 }
+
+static void _viv_release_webp_hdcs(_viv_webp_t *viv_webp)
+{
+	if (viv_webp->mem_hdc)
+	{
+		DeleteDC(viv_webp->mem_hdc);
+		viv_webp->mem_hdc = NULL;
+	}
+	if (viv_webp->screen_hdc)
+	{
+		ReleaseDC(NULL,viv_webp->screen_hdc);
+		viv_webp->screen_hdc = NULL;
+	}
+}
+
 // 14.447 - CreateStreamOnHGlobal - this is too slow over slow networks -which doesn't matter because the gif wont show the first frame until the entire gif is loaded anyway.
 // 14.520 - CreateStreamOnHGlobal
 // 15.834 - SHCreateStreamOnFile
@@ -11674,8 +11697,21 @@ static DWORD WINAPI _viv_load_image_thread_proc(void *param)
 					}
 					else
 					{
-						// try WIC (HEIF/AVIF/JPEG XL when codecs installed)
-						if (wic_load_filename(_viv_load_image_filename,&viv_webp,_viv_wic_info_proc,_viv_wic_frame_proc))
+						// each decoder below creates its own HDCs through the info callback.
+						_viv_release_webp_hdcs(&viv_webp);
+						
+						if ((PathMatchSpecW(_viv_load_image_filename,L"*.jxl")) ||
+							(PathMatchSpecW(_viv_load_image_filename,L"*.jif")))
+						{
+							if (jxl_load_filename(_viv_load_image_filename,&viv_webp,_viv_wic_info_proc,_viv_wic_frame_proc))
+							{
+								ret = 1;
+							}
+							_viv_release_webp_hdcs(&viv_webp);
+						}
+						
+						// try WIC (HEIF/AVIF when codecs installed)
+						if ((!ret) && (wic_load_filename(_viv_load_image_filename,&viv_webp,_viv_wic_info_proc,_viv_wic_frame_proc)))
 						{
 							ret = 1;
 						}
@@ -11683,15 +11719,7 @@ static DWORD WINAPI _viv_load_image_thread_proc(void *param)
 				}
 			}
 			
-			if (viv_webp.mem_hdc)
-			{
-				DeleteDC(viv_webp.mem_hdc);
-			}
-
-			if (viv_webp.screen_hdc)
-			{
-				ReleaseDC(NULL,viv_webp.screen_hdc);
-			}
+			_viv_release_webp_hdcs(&viv_webp);
 			}
 		}
 
@@ -13129,9 +13157,9 @@ static void _viv_command_line_options(void)
 //		"/everything <search> Open files from an Everything search.\n"
 //		"/random <search>\tOpen random files from an Everything search.\n"
 		"/shuffle\t\tShuffle playlist.\n"
-		"/<bmp|gif|heic|heif|ico|jpeg|jpg|png|tif|tiff|webp>\n"
+		"/<bmp|gif|heic|heif|ico|jpeg|jpg|jif|jxl|png|tif|tiff|webp>\n"
 		"\t\tInstall association.\n"
-		"/no<bmp|gif|heic|heif|ico|jpeg|jpg|png|tif|tiff|webp>\n"
+		"/no<bmp|gif|heic|heif|ico|jpeg|jpg|jif|jxl|png|tif|tiff|webp>\n"
 		"\t\tUninstall association.\n"
 		"/appdata\t\tSave settings in appdata.\n"
 		"/noappdata\tSave settings in exe path.\n"
