@@ -220,25 +220,25 @@ static void _jxl_to_bgra(BYTE *pixels,DWORD count,int premultiplied)
 	for(i=0;i<count;i++)
 	{
 		BYTE *p;
-		int b;
-		int g;
 		int r;
+		int g;
+		int b;
 		int a;
 		
 		p = pixels + (size_t)i * 4;
-		b = p[0];
+		r = p[0];
 		g = p[1];
-		r = p[2];
+		b = p[2];
 		a = p[3];
 		
 		if ((premultiplied) && (a) && (a < 255))
 		{
-			b = (b * 255) / a;
-			g = (g * 255) / a;
 			r = (r * 255) / a;
-			if (b > 255) b = 255;
-			if (g > 255) g = 255;
+			g = (g * 255) / a;
+			b = (b * 255) / a;
 			if (r > 255) r = 255;
+			if (g > 255) g = 255;
+			if (b > 255) b = 255;
 		}
 		
 		p[0] = (BYTE)b;
