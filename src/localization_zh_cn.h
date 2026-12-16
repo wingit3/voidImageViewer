@@ -320,4 +320,13 @@ static const utf8_t *_localization_string_array_zh_cn[LOCALIZATION_ID_COUNT] =
 	"AVIF Image",
 	"JPEG XL Image",
 	"JPEG XL Image",
+	"Canon RAW Image",
+	"Canon RAW Image",
+	"Nikon RAW Image",
+	"Sony RAW Image",
+	"Fujifilm RAW Image",
+	"Olympus RAW Image",
+	"Adobe DNG Image",
+	"Panasonic RAW Image",
+	"Animated PNG Image",
 };

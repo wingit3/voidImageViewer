@@ -1223,6 +1223,15 @@ const char *_viv_association_extensions[] =
 	"avif",
 	"jxl",
 	"jif",
+	"cr2",
+	"cr3",
+	"nef",
+	"arw",
+	"raf",
+	"orf",
+	"dng",
+	"rw2",
+	"apng",
 };
 
 // registry description.
@@ -1242,6 +1251,15 @@ const localization_id_t _viv_association_description_localization_id_array[] =
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_AVIF,
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_JXL,
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_JIF,
+	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_CR2,
+	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_CR3,
+	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_NEF,
+	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_ARW,
+	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_RAF,
+	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_ORF,
+	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_DNG,
+	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_RW2,
+	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_APNG,
 };
 
 const char *_viv_association_icon_locations[] = 
@@ -1249,6 +1267,15 @@ const char *_viv_association_icon_locations[] =
 	NULL,
 	NULL,
 	"%1",
+	NULL,
+	NULL,
+	NULL,
+	NULL,
+	NULL,
+	NULL,
+	NULL,
+	NULL,
+	NULL,
 	NULL,
 	NULL,
 	NULL,
@@ -1278,6 +1305,15 @@ const WORD _viv_association_dlg_item_id[] =
 	IDC_AVIF,
 	IDC_JXL,
 	IDC_JIF,
+	IDC_CR2,
+	IDC_CR3,
+	IDC_NEF,
+	IDC_ARW,
+	IDC_RAF,
+	IDC_ORF,
+	IDC_DNG,
+	IDC_RW2,
+	IDC_APNG,
 };
 
 #define _VIV_ASSOCIATION_COUNT	(sizeof(_viv_association_extensions) / sizeof(const wchar_t *))
@@ -2491,7 +2527,7 @@ debug_printf("SWP %d %d %d %d\n",rect.left,rect.top,rect.right - rect.left,rect.
 
 				string_copy(tobuf,_viv_last_open_file ? _viv_last_open_file : L"");
 				
-				string_printf(filter_wbuf,"%s (*.arw;*.avif;*.bmp;*.cr2;*.cr3;*.dng;*.gif;*.heic;*.heif;*.ico;*.jpeg;*.jpg;*.jif;*.jxl;*.nef;*.png;*.raf;*.raw;*.rw2;*.tif;*.tiff;*.webp)%c*.arw;*.avif;*.bmp;*.cr2;*.cr3;*.dng;*.gif;*.heic;*.heif;*.ico;*.jpeg;*.jpg;*.jif;*.jxl;*.nef;*.png;*.raf;*.raw;*.rw2;*.tif;*.tiff;*.webp%c%s (*.*)%c*.*%c",localization_get_string(LOCALIZATION_ID_OPEN_ALL_IMAGE_FILES),0,0,localization_get_string(LOCALIZATION_ID_OPEN_ALL_FILES),0,0);
+				string_printf(filter_wbuf,"%s (*.apng;*.arw;*.avif;*.bmp;*.cr2;*.cr3;*.dng;*.gif;*.heic;*.heif;*.ico;*.jpeg;*.jpg;*.jif;*.jxl;*.nef;*.png;*.raf;*.raw;*.rw2;*.tif;*.tiff;*.webp)%c*.apng;*.arw;*.avif;*.bmp;*.cr2;*.cr3;*.dng;*.gif;*.heic;*.heif;*.ico;*.jpeg;*.jpg;*.jif;*.jxl;*.nef;*.png;*.raf;*.raw;*.rw2;*.tif;*.tiff;*.webp%c%s (*.*)%c*.*%c",localization_get_string(LOCALIZATION_ID_OPEN_ALL_IMAGE_FILES),0,0,localization_get_string(LOCALIZATION_ID_OPEN_ALL_FILES),0,0);
 
 				string_copy_utf8_string(title_wbuf,localization_get_string(LOCALIZATION_ID_OPEN_IMAGE_CAPTION));
 				
@@ -11423,7 +11459,7 @@ static DWORD WINAPI _viv_load_image_thread_proc(void *param)
 
 			// GDI+ only exposes the first frame of an APNG, so decode APNG
 			// animations directly before trying the regular format loaders.
-			if ((!ret) && (PathMatchSpecW(_viv_load_image_filename,L"*.png")) &&
+			if ((!ret) && ((PathMatchSpecW(_viv_load_image_filename,L"*.png")) || (PathMatchSpecW(_viv_load_image_filename,L"*.apng"))) &&
 				(apng_load_filename(_viv_load_image_filename,&viv_webp,_viv_wic_info_proc,_viv_wic_frame_proc)))
 			{
 				ret = 1;
@@ -13195,9 +13231,9 @@ static void _viv_command_line_options(void)
 //		"/everything <search> Open files from an Everything search.\n"
 //		"/random <search>\tOpen random files from an Everything search.\n"
 		"/shuffle\t\tShuffle playlist.\n"
-		"/<avif|bmp|gif|heic|heif|ico|jpeg|jpg|jif|jxl|png|tif|tiff|webp>\n"
+		"/<apng|avif|bmp|gif|heic|heif|ico|jpeg|jpg|jif|jxl|png|tif|tiff|webp>\n"
 		"\t\tInstall association.\n"
-		"/no<avif|bmp|gif|heic|heif|ico|jpeg|jpg|jif|jxl|png|tif|tiff|webp>\n"
+		"/no<apng|avif|bmp|gif|heic|heif|ico|jpeg|jpg|jif|jxl|png|tif|tiff|webp>\n"
 		"\t\tUninstall association.\n"
 		"/appdata\t\tSave settings in appdata.\n"
 		"/noappdata\tSave settings in exe path.\n"
@@ -14741,7 +14777,7 @@ static int _viv_send_everything_search(HWND hwnd,int add,int randomize,const wch
 			DWORD size;
 			wchar_t new_search[STRING_SIZE];
 			
-			string_copy_utf8_string(new_search,"ext:avif;bmp;gif;heic;heif;ico;jpeg;jpg;png;tif;tiff;webp <");
+			string_copy_utf8_string(new_search,"ext:apng;avif;bmp;gif;heic;heif;ico;jpeg;jpg;png;tif;tiff;webp <");
 			string_cat(new_search,search);
 			string_cat_utf8(new_search,">");
 
@@ -15204,7 +15240,7 @@ static void _viv_send_random_everything_search(void)
 		DWORD size;
 		wchar_t new_search[STRING_SIZE];
 		
-		string_copy_utf8_string(new_search,"ext:avif;bmp;gif;heic;heif;ico;jpeg;jpg;png;tif;tiff;webp <");
+		string_copy_utf8_string(new_search,"ext:apng;avif;bmp;gif;heic;heif;ico;jpeg;jpg;png;tif;tiff;webp <");
 		string_cat(new_search,_viv_random);
 		string_cat_utf8(new_search,">");
 

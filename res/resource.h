@@ -146,6 +146,15 @@
 #define IDC_AVIF                        1079
 #define IDC_JXL                         1080
 #define IDC_JIF                         1081
+#define IDC_CR2                         1082
+#define IDC_CR3                         1083
+#define IDC_NEF                         1084
+#define IDC_ARW                         1085
+#define IDC_RAF                         1086
+#define IDC_ORF                         1087
+#define IDC_DNG                         1088
+#define IDC_RW2                         1089
+#define IDC_APNG                        1090
 
 // Next default values for new objects
 // 
@@ -154,7 +163,7 @@
 #define _APS_NO_MFC                     1
 #define _APS_NEXT_RESOURCE_VALUE        135
 #define _APS_NEXT_COMMAND_VALUE         40048
-#define _APS_NEXT_CONTROL_VALUE         1082
+#define _APS_NEXT_CONTROL_VALUE         1091
 #define _APS_NEXT_SYMED_VALUE           109
 #endif
 #endif
