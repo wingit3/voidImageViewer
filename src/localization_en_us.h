@@ -261,7 +261,7 @@ static const utf8_t *_localization_string_array_en_us[LOCALIZATION_ID_COUNT] =
 	"Rename", // LOCALIZATION_ID_RENAME_CAPTION,
 	"Jump To", // LOCALIZATION_ID_JUMP_TO_TITLE,
 	"Search Everything", // LOCALIZATION_ID_SEARCH_EVERYTHING,
-	"Copyright © %d voidtools", // LOCALIZATION_ID_ABOUT_COPYRIGHT_FORMAT,
+	"Copyright ┬® %d voidtools", // LOCALIZATION_ID_ABOUT_COPYRIGHT_FORMAT,
 	"support@voidtools.com", // LOCALIZATION_ID_ABOUT_EMAIL,
 	"www.voidtools.com", // LOCALIZATION_ID_ABOUT_WEBSITE,
 	"Open Image", // LOCALIZATION_ID_OPEN_IMAGE_CAPTION,
@@ -315,6 +315,7 @@ static const utf8_t *_localization_string_array_en_us[LOCALIZATION_ID_COUNT] =
 	"WebP Image",
 	"HEIF Image",
 	"HEIC Image",
+	"AVIF Image",
 	"JPEG XL Image",
 	"JPEG XL Image",
 };

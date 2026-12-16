@@ -1,4 +1,4 @@
-//
+﻿//
 // Copyright 2025 voidtools / David Carpenter
 // 
 // Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -139,11 +139,11 @@
 // *Ctrl+C Ctrl+X = Copy/Move the current displayed image file (for copying/moving to other location in Explorer, for cases you need to do it just once)
 // *Ctrl+V = Add images to ImagePool (Instead of dropping, you can do Crtl+C in Explorer and then Ctrl+V in PhotoSIft)
 // *Open Location of file (Show in Explorer).
-// *Clear ΓÇô This command needs a Hotkey (Maybe Crtl+W like in Word), and Dialog Box to approve. -added as close ctrl + W
+// *Clear Î“Ã‡Ã´ This command needs a Hotkey (Maybe Crtl+W like in Word), and Dialog Box to approve. -added as close ctrl + W
 // *Write the Dimensions (weight height) of each pic and the speed of animation.
 // *Voidimageviewer has a nice feature of controlling the animation rate (speed), to make it fast/slower.
 // *open clipboard to view image in clipboard? -no must be file based for now
-// *Mousewheel up/down ΓÇô Most of image viewers use these keys for one of two actions: 1. Next image / Previous image 2. Zoom in / Zoom out -keyboard shortcut to toggle between the two.
+// *Mousewheel up/down Î“Ã‡Ã´ Most of image viewers use these keys for one of two actions: 1. Next image / Previous image 2. Zoom in / Zoom out -keyboard shortcut to toggle between the two.
 // *print -using preview to print ..
 // *play gifs atleast once.
 // *separate setting for filter quality when fullscreen/windowed. -why?
@@ -1220,6 +1220,7 @@ const char *_viv_association_extensions[] =
 	"webp",
 	"heic",
 	"heif",
+	"avif",
 	"jxl",
 	"jif",
 };
@@ -1238,6 +1239,7 @@ const localization_id_t _viv_association_description_localization_id_array[] =
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_WEBP,
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_HEIC,
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_HEIF,
+	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_AVIF,
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_JXL,
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_JIF,
 };
@@ -1247,6 +1249,7 @@ const char *_viv_association_icon_locations[] =
 	NULL,
 	NULL,
 	"%1",
+	NULL,
 	NULL,
 	NULL,
 	NULL,
@@ -1272,6 +1275,7 @@ const WORD _viv_association_dlg_item_id[] =
 	IDC_WEBP,
 	IDC_HEIC,
 	IDC_HEIF,
+	IDC_AVIF,
 	IDC_JXL,
 	IDC_JIF,
 };
@@ -2487,7 +2491,7 @@ debug_printf("SWP %d %d %d %d\n",rect.left,rect.top,rect.right - rect.left,rect.
 
 				string_copy(tobuf,_viv_last_open_file ? _viv_last_open_file : L"");
 				
-				string_printf(filter_wbuf,"%s (*.arw;*.bmp;*.cr2;*.cr3;*.dng;*.gif;*.heic;*.heif;*.ico;*.jpeg;*.jpg;*.jif;*.jxl;*.nef;*.png;*.raf;*.raw;*.rw2;*.tif;*.tiff;*.webp)%c*.arw;*.bmp;*.cr2;*.cr3;*.dng;*.gif;*.heic;*.heif;*.ico;*.jpeg;*.jpg;*.jif;*.jxl;*.nef;*.png;*.raf;*.raw;*.rw2;*.tif;*.tiff;*.webp%c%s (*.*)%c*.*%c",localization_get_string(LOCALIZATION_ID_OPEN_ALL_IMAGE_FILES),0,0,localization_get_string(LOCALIZATION_ID_OPEN_ALL_FILES),0,0);
+				string_printf(filter_wbuf,"%s (*.arw;*.avif;*.bmp;*.cr2;*.cr3;*.dng;*.gif;*.heic;*.heif;*.ico;*.jpeg;*.jpg;*.jif;*.jxl;*.nef;*.png;*.raf;*.raw;*.rw2;*.tif;*.tiff;*.webp)%c*.arw;*.avif;*.bmp;*.cr2;*.cr3;*.dng;*.gif;*.heic;*.heif;*.ico;*.jpeg;*.jpg;*.jif;*.jxl;*.nef;*.png;*.raf;*.raw;*.rw2;*.tif;*.tiff;*.webp%c%s (*.*)%c*.*%c",localization_get_string(LOCALIZATION_ID_OPEN_ALL_IMAGE_FILES),0,0,localization_get_string(LOCALIZATION_ID_OPEN_ALL_FILES),0,0);
 
 				string_copy_utf8_string(title_wbuf,localization_get_string(LOCALIZATION_ID_OPEN_IMAGE_CAPTION));
 				
@@ -13191,9 +13195,9 @@ static void _viv_command_line_options(void)
 //		"/everything <search> Open files from an Everything search.\n"
 //		"/random <search>\tOpen random files from an Everything search.\n"
 		"/shuffle\t\tShuffle playlist.\n"
-		"/<bmp|gif|heic|heif|ico|jpeg|jpg|jif|jxl|png|tif|tiff|webp>\n"
+		"/<avif|bmp|gif|heic|heif|ico|jpeg|jpg|jif|jxl|png|tif|tiff|webp>\n"
 		"\t\tInstall association.\n"
-		"/no<bmp|gif|heic|heif|ico|jpeg|jpg|jif|jxl|png|tif|tiff|webp>\n"
+		"/no<avif|bmp|gif|heic|heif|ico|jpeg|jpg|jif|jxl|png|tif|tiff|webp>\n"
 		"\t\tUninstall association.\n"
 		"/appdata\t\tSave settings in appdata.\n"
 		"/noappdata\tSave settings in exe path.\n"
@@ -14737,7 +14741,7 @@ static int _viv_send_everything_search(HWND hwnd,int add,int randomize,const wch
 			DWORD size;
 			wchar_t new_search[STRING_SIZE];
 			
-			string_copy_utf8_string(new_search,"ext:bmp;gif;heic;heif;ico;jpeg;jpg;png;tif;tiff;webp <");
+			string_copy_utf8_string(new_search,"ext:avif;bmp;gif;heic;heif;ico;jpeg;jpg;png;tif;tiff;webp <");
 			string_cat(new_search,search);
 			string_cat_utf8(new_search,">");
 
@@ -15200,7 +15204,7 @@ static void _viv_send_random_everything_search(void)
 		DWORD size;
 		wchar_t new_search[STRING_SIZE];
 		
-		string_copy_utf8_string(new_search,"ext:bmp;gif;heic;heif;ico;jpeg;jpg;png;tif;tiff;webp <");
+		string_copy_utf8_string(new_search,"ext:avif;bmp;gif;heic;heif;ico;jpeg;jpg;png;tif;tiff;webp <");
 		string_cat(new_search,_viv_random);
 		string_cat_utf8(new_search,">");
 

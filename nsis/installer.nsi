@@ -397,8 +397,20 @@ no_heic_association:
 
 skip_heic_association:
 
-	; jxl Associations
+	; avif Associations
 	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 14" "State"
+	strcmp $R0 "0" no_avif_association
+	StrCpy $user_install_options "$user_install_options /avif"
+	Goto skip_avif_association
+
+no_avif_association:
+
+	StrCpy $user_install_options "$user_install_options /noavif"
+
+skip_avif_association:
+
+	; jxl Associations
+	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 15" "State"
 	strcmp $R0 "0" no_jxl_association
 	StrCpy $user_install_options "$user_install_options /jxl"
 	Goto skip_jxl_association
@@ -410,7 +422,7 @@ no_jxl_association:
 skip_jxl_association:
 
 	; jif Associations
-	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 15" "State"
+	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 16" "State"
 	strcmp $R0 "0" no_jif_association
 	StrCpy $user_install_options "$user_install_options /jif"
 	Goto skip_jif_association

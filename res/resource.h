@@ -143,8 +143,9 @@
 #define IDC_ESCAPE_QUITS_FULLSCREEN     1076
 #define IDC_HEIF                        1077
 #define IDC_HEIC                        1078
-#define IDC_JXL                         1079
-#define IDC_JIF                         1080
+#define IDC_AVIF                        1079
+#define IDC_JXL                         1080
+#define IDC_JIF                         1081
 
 // Next default values for new objects
 // 
@@ -153,7 +154,7 @@
 #define _APS_NO_MFC                     1
 #define _APS_NEXT_RESOURCE_VALUE        135
 #define _APS_NEXT_COMMAND_VALUE         40048
-#define _APS_NEXT_CONTROL_VALUE         1077
+#define _APS_NEXT_CONTROL_VALUE         1082
 #define _APS_NEXT_SYMED_VALUE           109
 #endif
 #endif
