@@ -1223,6 +1223,7 @@ const char *_viv_association_extensions[] =
 	"avif",
 	"jxl",
 	"jif",
+	"apng",
 	"cr2",
 	"cr3",
 	"nef",
@@ -1231,7 +1232,6 @@ const char *_viv_association_extensions[] =
 	"orf",
 	"dng",
 	"rw2",
-	"apng",
 };
 
 // registry description.
@@ -1251,6 +1251,7 @@ const localization_id_t _viv_association_description_localization_id_array[] =
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_AVIF,
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_JXL,
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_JIF,
+	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_APNG,
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_CR2,
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_CR3,
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_NEF,
@@ -1259,7 +1260,6 @@ const localization_id_t _viv_association_description_localization_id_array[] =
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_ORF,
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_DNG,
 	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_RW2,
-	LOCALIZATION_ID_ASSOCIATION_DESCRIPTION_APNG,
 };
 
 const char *_viv_association_icon_locations[] = 
@@ -1305,6 +1305,7 @@ const WORD _viv_association_dlg_item_id[] =
 	IDC_AVIF,
 	IDC_JXL,
 	IDC_JIF,
+	IDC_APNG,
 	IDC_CR2,
 	IDC_CR3,
 	IDC_NEF,
@@ -1313,7 +1314,6 @@ const WORD _viv_association_dlg_item_id[] =
 	IDC_ORF,
 	IDC_DNG,
 	IDC_RW2,
-	IDC_APNG,
 };
 
 #define _VIV_ASSOCIATION_COUNT	(sizeof(_viv_association_extensions) / sizeof(const wchar_t *))

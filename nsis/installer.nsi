@@ -433,8 +433,20 @@ no_jif_association:
 
 skip_jif_association:
 
-	; CR2 Associations
+	; APNG Associations
 	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 17" "State"
+	strcmp $R0 "0" no_apng_association
+	StrCpy $user_install_options "$user_install_options /apng"
+	Goto skip_apng_association
+
+no_apng_association:
+
+	StrCpy $user_install_options "$user_install_options /noapng"
+
+skip_apng_association:
+
+	; CR2 Associations
+	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 18" "State"
 	strcmp $R0 "0" no_cr2_association
 	StrCpy $user_install_options "$user_install_options /cr2"
 	Goto skip_cr2_association
@@ -446,7 +458,7 @@ no_cr2_association:
 skip_cr2_association:
 
 	; CR3 Associations
-	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 18" "State"
+	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 19" "State"
 	strcmp $R0 "0" no_cr3_association
 	StrCpy $user_install_options "$user_install_options /cr3"
 	Goto skip_cr3_association
@@ -458,7 +470,7 @@ no_cr3_association:
 skip_cr3_association:
 
 	; NEF Associations
-	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 19" "State"
+	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 20" "State"
 	strcmp $R0 "0" no_nef_association
 	StrCpy $user_install_options "$user_install_options /nef"
 	Goto skip_nef_association
@@ -470,7 +482,7 @@ no_nef_association:
 skip_nef_association:
 
 	; ARW Associations
-	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 20" "State"
+	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 21" "State"
 	strcmp $R0 "0" no_arw_association
 	StrCpy $user_install_options "$user_install_options /arw"
 	Goto skip_arw_association
@@ -482,7 +494,7 @@ no_arw_association:
 skip_arw_association:
 
 	; RAF Associations
-	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 21" "State"
+	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 22" "State"
 	strcmp $R0 "0" no_raf_association
 	StrCpy $user_install_options "$user_install_options /raf"
 	Goto skip_raf_association
@@ -494,7 +506,7 @@ no_raf_association:
 skip_raf_association:
 
 	; ORF Associations
-	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 22" "State"
+	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 23" "State"
 	strcmp $R0 "0" no_orf_association
 	StrCpy $user_install_options "$user_install_options /orf"
 	Goto skip_orf_association
@@ -506,7 +518,7 @@ no_orf_association:
 skip_orf_association:
 
 	; DNG Associations
-	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 23" "State"
+	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 24" "State"
 	strcmp $R0 "0" no_dng_association
 	StrCpy $user_install_options "$user_install_options /dng"
 	Goto skip_dng_association
@@ -518,7 +530,7 @@ no_dng_association:
 skip_dng_association:
 
 	; RW2 Associations
-	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 24" "State"
+	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 25" "State"
 	strcmp $R0 "0" no_rw2_association
 	StrCpy $user_install_options "$user_install_options /rw2"
 	Goto skip_rw2_association
@@ -528,18 +540,6 @@ no_rw2_association:
 	StrCpy $user_install_options "$user_install_options /norw2"
 
 skip_rw2_association:
-
-	; APNG Associations
-	!insertmacro MUI_INSTALLOPTIONS_READ $R0 "${INSTALL_OPTIONS2_FILE}" "Field 25" "State"
-	strcmp $R0 "0" no_apng_association
-	StrCpy $user_install_options "$user_install_options /apng"
-	Goto skip_apng_association
-
-no_apng_association:
-
-	StrCpy $user_install_options "$user_install_options /noapng"
-
-skip_apng_association:
 
 	; ----------------------------------
 	; begin voidImageViewer installation
