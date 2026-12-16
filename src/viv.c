@@ -2487,7 +2487,7 @@ debug_printf("SWP %d %d %d %d\n",rect.left,rect.top,rect.right - rect.left,rect.
 
 				string_copy(tobuf,_viv_last_open_file ? _viv_last_open_file : L"");
 				
-				string_printf(filter_wbuf,"%s (*.bmp;*.gif;*.heic;*.heif;*.ico;*.jpeg;*.jpg;*.jif;*.jxl;*.png;*.tif;*.tiff;*.webp)%c*.bmp;*.gif;*.heic;*.heif;*.ico;*.jpeg;*.jpg;*.jif;*.jxl;*.png;*.tif;*.tiff;*.webp%c%s (*.*)%c*.*%c",localization_get_string(LOCALIZATION_ID_OPEN_ALL_IMAGE_FILES),0,0,localization_get_string(LOCALIZATION_ID_OPEN_ALL_FILES),0,0);
+				string_printf(filter_wbuf,"%s (*.arw;*.bmp;*.cr2;*.cr3;*.dng;*.gif;*.heic;*.heif;*.ico;*.jpeg;*.jpg;*.jif;*.jxl;*.nef;*.png;*.raf;*.raw;*.rw2;*.tif;*.tiff;*.webp)%c*.arw;*.bmp;*.cr2;*.cr3;*.dng;*.gif;*.heic;*.heif;*.ico;*.jpeg;*.jpg;*.jif;*.jxl;*.nef;*.png;*.raf;*.raw;*.rw2;*.tif;*.tiff;*.webp%c%s (*.*)%c*.*%c",localization_get_string(LOCALIZATION_ID_OPEN_ALL_IMAGE_FILES),0,0,localization_get_string(LOCALIZATION_ID_OPEN_ALL_FILES),0,0);
 
 				string_copy_utf8_string(title_wbuf,localization_get_string(LOCALIZATION_ID_OPEN_IMAGE_CAPTION));
 				
@@ -11210,6 +11210,28 @@ static void _viv_release_webp_hdcs(_viv_webp_t *viv_webp)
 	}
 }
 
+static int _viv_is_raw_filename(const wchar_t *filename)
+{
+	static const wchar_t *raw_patterns[] =
+	{
+		L"*.3fr",L"*.ari",L"*.arw",L"*.bay",L"*.cap",L"*.cr2",L"*.cr3",L"*.crw",
+		L"*.dcs",L"*.dcr",L"*.dng",L"*.drf",L"*.eip",L"*.erf",L"*.fff",L"*.gpr",
+		L"*.iiq",L"*.k25",L"*.kdc",L"*.mdc",L"*.mef",L"*.mos",L"*.mrw",L"*.nef",
+		L"*.nrw",L"*.obm",L"*.orf",L"*.pef",L"*.ptx",L"*.pxn",L"*.raf",L"*.raw",
+		L"*.rw2",L"*.rwl",L"*.rwz",L"*.sr2",L"*.srf",L"*.srw",L"*.x3f"
+	};
+	DWORD i;
+	
+	for(i=0;i<sizeof(raw_patterns)/sizeof(raw_patterns[0]);i++)
+	{
+		if (PathMatchSpecW(filename,raw_patterns[i]))
+		{
+			return 1;
+		}
+	}
+	return 0;
+}
+
 // 14.447 - CreateStreamOnHGlobal - this is too slow over slow networks -which doesn't matter because the gif wont show the first frame until the entire gif is loaded anyway.
 // 14.520 - CreateStreamOnHGlobal
 // 15.834 - SHCreateStreamOnFile
@@ -11384,14 +11406,26 @@ static DWORD WINAPI _viv_load_image_thread_proc(void *param)
 			viv_webp.last_delay = 0;
 			viv_webp.orientation = orientation;
 			
+			// GDI+ does not reliably decode camera RAW files, so try LibRaw first.
+			if ((!ret) && (_viv_is_raw_filename(_viv_load_image_filename)))
+			{
+				_viv_release_webp_hdcs(&viv_webp);
+				if (raw_load_filename(_viv_load_image_filename,&viv_webp,_viv_wic_info_proc,_viv_wic_frame_proc))
+				{
+					ret = 1;
+				}
+				_viv_release_webp_hdcs(&viv_webp);
+			}
+
 			// GDI+ only exposes the first frame of an APNG, so decode APNG
 			// animations directly before trying the regular format loaders.
-			if ((PathMatchSpecW(_viv_load_image_filename,L"*.png")) &&
+			if ((!ret) && (PathMatchSpecW(_viv_load_image_filename,L"*.png")) &&
 				(apng_load_filename(_viv_load_image_filename,&viv_webp,_viv_wic_info_proc,_viv_wic_frame_proc)))
 			{
 				ret = 1;
 			}
-			else
+			
+			if (!ret)
 			{
 			if ((os_GdipLoadImageFromStream) && (os_GdipLoadImageFromStreamICM) && (os_GdipGetImageWidth) && (os_GdipGetImageHeight) && (os_GdipImageGetFrameDimensionsCount) && (os_GdipImageGetFrameDimensionsList) && (os_GdipImageGetFrameCount) && (os_GdipGetPropertyItemSize) && (os_GdipGetPropertyItem) && (os_GdipImageSelectActiveFrame) && (os_GdipGetImageFlags) && (os_GdipDisposeImage) && (os_GdipCreateFromHDC) && (os_GdipSetCompositingMode) && (os_GdipSetCompositingQuality) && (os_GdipSetInterpolationMode) && (os_GdipSetPixelOffsetMode) && (os_GdipSetSmoothingMode) && (os_GdipDrawImageRectI) && (os_GdipDeleteGraphics))
 			{

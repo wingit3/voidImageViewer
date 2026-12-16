@@ -241,6 +241,7 @@ enum
 #include "config.h"
 #include "apng.h"
 #include "jxl.h"
+#include "raw.h"
 #include "webp.h"
 #include "wic.h"
 #include "small_pool.h"

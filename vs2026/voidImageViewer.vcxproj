@@ -464,7 +464,7 @@
     <ClCompile>
       <AdditionalOptions>/MP %(AdditionalOptions)</AdditionalOptions>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>..\libwebp;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\libwebp;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>BZ_NO_STDIO;VERSION_DEBUG;BZ_NO_STDIO;VERSION_X86;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <MinimalRebuild>false</MinimalRebuild>
       <ExceptionHandling>Async</ExceptionHandling>
@@ -498,7 +498,7 @@
     <ClCompile>
       <AdditionalOptions>/MP %(AdditionalOptions)</AdditionalOptions>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>..\libwebp;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\libwebp;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>VERSION_ARM;BZ_NO_STDIO;VERSION_DEBUG;BZ_NO_STDIO;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <MinimalRebuild>false</MinimalRebuild>
       <ExceptionHandling>Async</ExceptionHandling>
@@ -537,7 +537,7 @@
     <ClCompile>
       <AdditionalOptions>/MP /utf-8 %(AdditionalOptions)</AdditionalOptions>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>..\libwebp;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\libwebp;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;BZ_NO_STDIO;VERSION_DEBUG;VERSION_X64;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <MinimalRebuild>false</MinimalRebuild>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
@@ -566,7 +566,7 @@
     <ClCompile>
       <AdditionalOptions>/MP %(AdditionalOptions)</AdditionalOptions>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>..\libwebp;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\libwebp;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;BZ_NO_STDIO;VERSION_DEBUG;VERSION_ARM64;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <MinimalRebuild>false</MinimalRebuild>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
@@ -605,8 +605,8 @@
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>false</OmitFramePointers>
       <WholeProgramOptimization>true</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>..\libwebp;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>BZ_NO_STDIO;BZ_NO_STDIO;VERSION_X86;JXL_STATIC_DEFINE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>..\libwebp;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>BZ_NO_STDIO;BZ_NO_STDIO;VERSION_X86;JXL_STATIC_DEFINE;LIBRAW_NODLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <FloatingPointModel>Fast</FloatingPointModel>
@@ -624,8 +624,8 @@
     </ProjectReference>
     <Link>
       <AdditionalOptions>/safeseh:no %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalDependencies>ComCtl32.lib;shlwapi.lib;UnicoWS.lib;windowscodecs.lib;ole32.lib;jxl.lib;jxl_cms.lib;jxl_threads.lib;hwy.lib;brotlidec.lib;brotlicommon.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\thirdparty\jxl\lib\x86;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>ComCtl32.lib;shlwapi.lib;UnicoWS.lib;windowscodecs.lib;ole32.lib;jxl.lib;jxl_cms.lib;jxl_threads.lib;hwy.lib;brotlidec.lib;brotlicommon.lib;libraw_static.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>..\thirdparty\jxl\lib\x86;..\thirdparty\libraw\lib\x86;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <ShowProgress>NotSet</ShowProgress>
       <SubSystem>Windows</SubSystem>
       <OptimizeReferences>true</OptimizeReferences>
@@ -653,7 +653,7 @@
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>false</OmitFramePointers>
       <WholeProgramOptimization>true</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>..\libwebp;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\libwebp;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>VERSION_ARM;BZ_NO_STDIO;BZ_NO_STDIO;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <MinimalRebuild>false</MinimalRebuild>
@@ -709,8 +709,8 @@
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>false</OmitFramePointers>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>..\libwebp;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;BZ_NO_STDIO;VERSION_X64;JXL_STATIC_DEFINE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>..\libwebp;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;BZ_NO_STDIO;VERSION_X64;JXL_STATIC_DEFINE;LIBRAW_NODLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <FloatingPointModel>Fast</FloatingPointModel>
@@ -723,8 +723,8 @@
       <LinkLibraryDependencies>true</LinkLibraryDependencies>
     </ProjectReference>
     <Link>
-      <AdditionalDependencies>ComCtl32.lib;shlwapi.lib;windowscodecs.lib;ole32.lib;jxl.lib;jxl_cms.lib;jxl_threads.lib;hwy.lib;brotlidec.lib;brotlicommon.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\thirdparty\jxl\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>ComCtl32.lib;shlwapi.lib;windowscodecs.lib;ole32.lib;jxl.lib;jxl_cms.lib;jxl_threads.lib;hwy.lib;brotlidec.lib;brotlicommon.lib;libraw_static.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>..\thirdparty\jxl\lib\x64;..\thirdparty\libraw\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <ShowProgress>NotSet</ShowProgress>
       <SubSystem>Windows</SubSystem>
       <OptimizeReferences>true</OptimizeReferences>
@@ -750,7 +750,7 @@
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>false</OmitFramePointers>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>..\libwebp;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\libwebp;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>VERSION_ARM64;WIN32;NDEBUG;_WINDOWS;BZ_NO_STDIO;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
@@ -790,7 +790,7 @@
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>false</OmitFramePointers>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>BZ_NO_STDIO;VERSION_ALPHA;VERSION_X86;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <MinimalRebuild>false</MinimalRebuild>
@@ -841,7 +841,7 @@
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>false</OmitFramePointers>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>BZ_NO_STDIO;VERSION_ALPHA;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <MinimalRebuild>false</MinimalRebuild>
@@ -970,7 +970,7 @@
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>false</OmitFramePointers>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>BZ_NO_STDIO;VERSION_BETA;VERSION_X86;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <MinimalRebuild>false</MinimalRebuild>
@@ -1019,7 +1019,7 @@
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>false</OmitFramePointers>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>BZ_NO_STDIO;VERSION_BETA;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <MinimalRebuild>false</MinimalRebuild>
@@ -1074,7 +1074,7 @@
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>false</OmitFramePointers>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>BZ_NO_STDIO;VERSION_BETA;VERSION_X64;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <ExceptionHandling />
@@ -1117,7 +1117,7 @@
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>false</OmitFramePointers>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>BZ_NO_STDIO;VERSION_BETA;VERSION_X64;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <ExceptionHandling>
@@ -1162,7 +1162,7 @@
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>false</OmitFramePointers>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>BZ_NO_STDIO;VERSION_BETA;VERSION_X86;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <MinimalRebuild>false</MinimalRebuild>
@@ -1210,7 +1210,7 @@
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>false</OmitFramePointers>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>BZ_NO_STDIO;VERSION_BETA;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <MinimalRebuild>false</MinimalRebuild>
@@ -1264,7 +1264,7 @@
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>false</OmitFramePointers>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>BZ_NO_STDIO;VERSION_BETA;VERSION_X64;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
@@ -1306,7 +1306,7 @@
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>false</OmitFramePointers>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>BZ_NO_STDIO;VERSION_BETA;VERSION_X64;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
@@ -1349,7 +1349,7 @@
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>false</OmitFramePointers>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>BZ_NO_STDIO;VERSION_BETA;voidImageViewer_LITE;VERSION_X86;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <MinimalRebuild>false</MinimalRebuild>
@@ -1397,7 +1397,7 @@
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>false</OmitFramePointers>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>BZ_NO_STDIO;VERSION_BETA;voidImageViewer_LITE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <MinimalRebuild>false</MinimalRebuild>
@@ -1451,7 +1451,7 @@
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>false</OmitFramePointers>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>BZ_NO_STDIO;VERSION_BETA;VERSION_X64;voidImageViewer_LITE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
@@ -1493,7 +1493,7 @@
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <OmitFramePointers>false</OmitFramePointers>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>regex;pcre\src;..\thirdparty\libpng;..\thirdparty\zlib;..\thirdparty\jxl\include;..\thirdparty\libraw\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>BZ_NO_STDIO;VERSION_BETA;VERSION_X64;voidImageViewer_LITE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
@@ -1641,6 +1641,7 @@
     <ClCompile Include="..\thirdparty\zlib\zutil.c" />
     <ClCompile Include="..\src\apng.c" />
     <ClCompile Include="..\src\jxl.c" />
+    <ClCompile Include="..\src\raw.c" />
     <ClCompile Include="..\src\config.c" />
     <ClCompile Include="..\src\debug.c" />
     <ClCompile Include="..\src\ini.c" />
@@ -1710,6 +1711,7 @@
     <ClInclude Include="..\res\resource.h" />
     <ClInclude Include="..\src\apng.h" />
     <ClInclude Include="..\src\jxl.h" />
+    <ClInclude Include="..\src\raw.h" />
     <ClInclude Include="..\src\config.h" />
     <ClInclude Include="..\src\debug.h" />
     <ClInclude Include="..\src\everything_ipc.h" />
