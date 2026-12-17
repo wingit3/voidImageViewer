@@ -11054,7 +11054,7 @@ static int _viv_webp_frame_proc(_viv_webp_t *viv_webp,BYTE *pixels,int delay)
 				
 				if (viv_webp->frame_count > 1)
 				{
-					first_frame.frame.delay = delay;
+					first_frame.frame.delay = delay ? delay : 100;
 				}
 
 				// preload first mipmap
@@ -11068,7 +11068,7 @@ static int _viv_webp_frame_proc(_viv_webp_t *viv_webp,BYTE *pixels,int delay)
 				
 				frame.hbitmap = hbitmap;
 				frame.mipmap = NULL;
-				frame.delay = delay;
+				frame.delay = delay ? delay : 100;
 				
 //printf("DELAY %d\n",delay)				;
 
@@ -11212,8 +11212,13 @@ static int _viv_wic_frame_proc(_viv_webp_t *viv_webp,BYTE *bgra_pixels,UINT wide
 			first_frame.high = high;
 			first_frame.frame.hbitmap = hbitmap;
 			first_frame.frame.mipmap = NULL;
-			first_frame.frame.delay = delay;
+			first_frame.frame.delay = 0;
 			first_frame.frame_count = viv_webp->frame_count;
+
+			if (viv_webp->frame_count > 1)
+			{
+				first_frame.frame.delay = delay ? delay : 100;
+			}
 			
 			_viv_get_mipmap(hbitmap,first_frame.wide,first_frame.high,_viv_load_render_wide/2,_viv_load_render_high/2,&mip_wide,&mip_high,&first_frame.frame.mipmap);
 			_viv_reply_add(_VIV_REPLY_LOAD_IMAGE_FIRST_FRAME,sizeof(_viv_reply_load_image_first_frame_t),&first_frame);
@@ -11224,7 +11229,7 @@ static int _viv_wic_frame_proc(_viv_webp_t *viv_webp,BYTE *bgra_pixels,UINT wide
 			
 			frame.hbitmap = hbitmap;
 			frame.mipmap = NULL;
-			frame.delay = delay;
+			frame.delay = delay ? delay : 100;
 			
 			_viv_get_mipmap(hbitmap,wide,high,_viv_load_render_wide/2,_viv_load_render_high/2,&mip_wide,&mip_high,&frame.mipmap);
 			_viv_reply_add(_VIV_REPLY_LOAD_IMAGE_ADDITIONAL_FRAME,sizeof(_viv_frame_t),&frame);
