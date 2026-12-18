@@ -11454,10 +11454,19 @@ static DWORD WINAPI _viv_load_image_thread_proc(void *param)
 			// GDI+ does not reliably decode camera RAW files, so try LibRaw first.
 			if ((!ret) && (_viv_is_raw_filename(_viv_load_image_filename)))
 			{
+				int raw_orientation;
 				_viv_release_webp_hdcs(&viv_webp);
+				// LibRaw already applies the EXIF orientation stored in the RAW file.
+				// Prevent the normal EXIF rotation path from applying it a second time.
+				raw_orientation = viv_webp.orientation;
+				viv_webp.orientation = 0;
 				if (raw_load_filename(_viv_load_image_filename,&viv_webp,_viv_wic_info_proc,_viv_wic_frame_proc))
 				{
 					ret = 1;
+				}
+				else
+				{
+					viv_webp.orientation = raw_orientation;
 				}
 				_viv_release_webp_hdcs(&viv_webp);
 			}
