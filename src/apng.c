@@ -392,13 +392,15 @@ static void _apng_clear_rect(BYTE *canvas,DWORD canvas_wide,DWORD x,DWORD y,DWOR
 	}
 }
 
-static void _apng_copy_rect(BYTE *dst,DWORD dst_wide,const BYTE *src,DWORD src_wide,DWORD x,DWORD y,DWORD wide,DWORD high)
+static void _apng_copy_region(BYTE *dst,DWORD dst_wide,DWORD dst_x,DWORD dst_y,const BYTE *src,DWORD src_wide,DWORD src_x,DWORD src_y,DWORD wide,DWORD high)
 {
 	DWORD row;
 	
 	for(row=0;row<high;row++)
 	{
-		memcpy(dst + ((size_t)(y + row) * dst_wide + x) * 4,src + (size_t)row * src_wide * 4,(size_t)wide * 4);
+		memcpy(dst + ((size_t)(dst_y + row) * dst_wide + dst_x) * 4,
+			src + ((size_t)(src_y + row) * src_wide + src_x) * 4,
+			(size_t)wide * 4);
 	}
 }
 
@@ -715,6 +717,38 @@ int apng_load_filename(const wchar_t *filename,void *user_data,int (*info_callba
 		goto cleanup;
 	}
 	
+	// Validate every frame before calling back into VIV. A partially decoded
+	// animation would otherwise leave first_frame.frame_count > 1 with only
+	// one loaded frame, and VIV's animation timer would wait forever for the
+	// missing frames.
+	{
+		DWORD i;
+
+		for(i=0;i<frame_count;i++)
+		{
+			_apng_frame_t *frame;
+			_apng_buffer_t frame_png;
+			BYTE *pixels;
+			DWORD pixels_wide;
+			DWORD pixels_high;
+
+			frame = &frames[i];
+			memset(&frame_png,0,sizeof(frame_png));
+			pixels = NULL;
+
+			if ((!_apng_build_frame_png(frame->wide,frame->high,bit_depth,color_type,compression,filter,interlace,chunks,frame,&frame_png)) ||
+				(!_apng_read_frame(&frame_png,&pixels,&pixels_wide,&pixels_high)) ||
+				(pixels_wide != frame->wide) || (pixels_high != frame->high))
+			{
+				free(pixels);
+				free(frame_png.data);
+				goto cleanup;
+			}
+			free(pixels);
+			free(frame_png.data);
+		}
+	}
+
 	has_alpha = ((color_type == 4) || (color_type == 6) || (trns != NULL));
 	{
 		DWORD i;
@@ -780,7 +814,8 @@ int apng_load_filename(const wchar_t *filename,void *user_data,int (*info_callba
 				}
 				else if ((previous->dispose == 2) && (saved) && (saved_wide == previous->wide) && (_apng_in_rect(canvas_wide,canvas_high,previous->x,previous->y,previous->wide,previous->high)))
 				{
-					_apng_copy_rect(canvas,canvas_wide,saved,saved_wide,previous->x,previous->y,previous->wide,previous->high);
+					_apng_copy_region(canvas,canvas_wide,previous->x,previous->y,
+						saved,saved_wide,0,0,previous->wide,previous->high);
 				}
 			}
 			
@@ -818,7 +853,8 @@ int apng_load_filename(const wchar_t *filename,void *user_data,int (*info_callba
 			}
 			if ((saved) && (saved_size >= frame_size))
 			{
-				_apng_copy_rect(saved,frame->wide,canvas,canvas_wide,frame->x,frame->y,frame->wide,frame->high);
+				_apng_copy_region(saved,frame->wide,0,0,
+					canvas,canvas_wide,frame->x,frame->y,frame->wide,frame->high);
 				saved_wide = frame->wide;
 			}
 			
