@@ -71,6 +71,11 @@ typedef struct _apng_buffer_s
 	size_t allocated;
 }_apng_buffer_t;
 
+static WORD _apng_be16(const BYTE *p)
+{
+	return (WORD)(((WORD)p[0] << 8) | (WORD)p[1]);
+}
+
 static DWORD _apng_be32(const BYTE *p)
 {
 	return ((DWORD)p[0] << 24) | ((DWORD)p[1] << 16) | ((DWORD)p[2] << 8) | (DWORD)p[3];
@@ -651,9 +656,11 @@ int apng_load_filename(const wchar_t *filename,void *user_data,int (*info_callba
 		
 		for(chunk=chunks;chunk;chunk=chunk->next)
 		{
+			// fcTL is 26 bytes: sequence(4), width(4), height(4), x(4), y(4),
+			// delay_num(2), delay_den(2), dispose_op(1), blend_op(1).
 			if (chunk->type == _APNG_CHUNK('f','c','T','L'))
 			{
-				if (chunk->size >= 30)
+				if (chunk->size >= 26)
 				{
 					if ((have_current) && (current.data) && (!_apng_push_frame(&frames,&frame_count,&frames_allocated,&current)))
 					{
@@ -669,10 +676,18 @@ int apng_load_filename(const wchar_t *filename,void *user_data,int (*info_callba
 					current.high = _apng_be32(chunk->data + 8);
 					current.x = _apng_be32(chunk->data + 12);
 					current.y = _apng_be32(chunk->data + 16);
-					current.delay_num = _apng_be32(chunk->data + 20);
-					current.delay_den = _apng_be32(chunk->data + 24);
-					current.dispose = chunk->data[28];
-					current.blend = chunk->data[29];
+					current.delay_num = _apng_be16(chunk->data + 20);
+					current.delay_den = _apng_be16(chunk->data + 22);
+					current.dispose = chunk->data[24];
+					current.blend = chunk->data[25];
+					if (current.dispose > 2)
+					{
+						current.dispose = 0;
+					}
+					if (current.blend > 1)
+					{
+						current.blend = 0;
+					}
 					have_current = 1;
 				}
 				continue;
